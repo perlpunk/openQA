@@ -71,7 +71,7 @@ package Dummy2 {    # uncoverable statement count:2
         my $class = shift;
         my $self = [];
         bless $self, $class;
-        @{$self} = qw(1 2 3);
+        $self->@* = qw(1 2 3);
         return $self;
     }
 }    # uncoverable statement
@@ -82,7 +82,7 @@ package Dummy2to {    # uncoverable statement count:2
         my $class = shift;
         my $self = [];
         bless $self, $class;
-        @{$self} = qw(a b c);
+        $self->@* = qw(a b c);
         return $self;
     }
     sub to_array { [@{+shift}] }
@@ -549,8 +549,8 @@ subtest junit_parse => sub {
     $parser->load($junit_test_file);
 
     is $parser->results->first->result, 'fail', 'First testsuite fails as testcases are failing';
-    is scalar @{$parser->results->first->details}, 33, '33 test cases details';
-    is $_->{result}, 'fail', 'All testcases are failing' for @{$parser->results->first->details};
+    is scalar $parser->results->first->details->@*, 33, '33 test cases details';
+    is $_->{result}, 'fail', 'All testcases are failing' for $parser->results->first->details->@*;
 
     $parser = OpenQA::Parser::Format::JUnit->new;
 
@@ -559,8 +559,8 @@ subtest junit_parse => sub {
     $parser->load($junit_test_file);
 
     is $parser->results->first->result, 'softfail', 'First testsuite softfails as testcases are softfailing';
-    is scalar @{$parser->results->first->details}, 1, '1 test cases details';
-    is $_->{result}, 'softfail', 'All testcases are softfailing' for @{$parser->results->first->details};
+    is scalar $parser->results->first->details->@*, 1, '1 test cases details';
+    is $_->{result}, 'softfail', 'All testcases are softfailing' for $parser->results->first->details->@*;
 };
 
 subtest 'junit status mapping and testsuite system output' => sub {
@@ -582,11 +582,11 @@ subtest 'junit status mapping and testsuite system output' => sub {
  <testsuite package="foo.other" tests="0"/>
 </testsuites>
 XML
-    is_deeply [map { $_->{result} } @{$parser->results->first->details}],
+    is_deeply [map { $_->{result} } $parser->results->first->details->@*],
       [qw(ok missing unknown fail softfail running)], 'status attributes map to openQA results';
     is $parser->results->first->result, 'fail', 'testsuite result reflects failing testcase';
     is $parser->results->size, 3, 'one result per testsuite';
-    is_deeply [map { $_->{result} } @{$parser->results->get(1)->details}], ['ok'],
+    is_deeply [map { $_->{result} } $parser->results->get(1)->details->@*], ['ok'],
       'system output suite uses testsuite result';
 };
 
@@ -609,12 +609,12 @@ subtest tap_parse_ok => sub {
     is $parser->results->size, 1, 'File has 6 test cases';
 
     is $parser->results->first->result, 'passed', 'First test passes';
-    is scalar @{$parser->results->first->details}, 6, '1 test cases details';
+    is scalar $parser->results->first->details->@*, 6, '1 test cases details';
 
     is $parser->results->last->result, 'passed', 'Last test passes';
-    is scalar @{$parser->results->last->details}, 6, '1 test cases details';
+    is scalar $parser->results->last->details->@*, 6, '1 test cases details';
 
-    is $_->{result}, 'ok', 'All testcases are passing' for @{$parser->results->first->details};
+    is $_->{result}, 'ok', 'All testcases are passing' for $parser->results->first->details->@*;
 };
 
 subtest tap_parse_fail => sub {
@@ -627,7 +627,7 @@ subtest tap_parse_fail => sub {
     is $parser->results->size, 1, 'One test file';
     is $parser->results->first->result, 'fail', 'tests failed';
 
-    is scalar @{$parser->results->first->details}, 2, '2 test cases details';
+    is scalar $parser->results->first->details->@*, 2, '2 test cases details';
 
     is $parser->results->first->details->[0]->{result}, 'ok', 'Test 1 passed';
     is $parser->results->first->details->[1]->{result}, 'fail', 'Test 2 failed';
@@ -996,7 +996,7 @@ subtest ktap_parse => sub {
     is $result0->{name}, 'test_core', 'The first test group has expected name';
 
     is $result0->result, 'passed', 'Group result is passed';
-    is scalar @{$result0->details}, 12, 'Has 12 subtest details';
+    is scalar $result0->details->@*, 12, 'Has 12 subtest details';
     is $result0->details->[0]->{result}, 'ok', 'First subtest passed';
     is $result0->details->[0]->{title}, 'test_cgcore_internal_process_constraint', 'First subtest has expected name';
 
@@ -1007,7 +1007,7 @@ subtest ktap_parse => sub {
     is $result3->result, 'skip', 'Group result is skipped';
 
     my $result4 = $parser->results->get(4);
-    is scalar @{$result4->details}, 10, 'Has 10 subtest details';
+    is scalar $result4->details->@*, 10, 'Has 10 subtest details';
 };
 
 subtest 'ktap_parse_incorrect_file' => sub {
@@ -1020,7 +1020,7 @@ subtest 'ktap_parse_incorrect_file' => sub {
 
     my $last = $parser->results->get(2);
     is $last->{name}, 'test_zswap', 'Last test group name is correct';
-    is scalar @{$last->details}, 7, 'Last group has 7 subtests';
+    is scalar $last->details->@*, 7, 'Last group has 7 subtests';
     is $last->details->[0]->{title}, 'test_zswap_usage', 'First subtest parsed correctly';
     is $last->details->[-1]->{title}, 'test_no_invasive_cgroup_shrink', 'Last subtest parsed';
     is $last->result, 'fail', 'Group result marked as fail due to subtest failure';
@@ -1075,7 +1075,7 @@ EOF
     is $p->results->get(1)->result, 'passed', 'second group passed';
     is $p->results->get(2)->result, 'fail', 'failed summary still fails the group';
     unlike $_->{name}, qr/\[(?:PASS|FAILED)\]/, 'status comment is not used as a group name'
-      for @{$p->results->to_array};
+      for $p->results->to_array->@*;
 };
 
 done_testing;
@@ -1093,7 +1093,7 @@ package OpenQA::Parser::UnstructuredDummy {    # uncoverable statement count:2
         die 'No JSON given/loaded' unless $json;
         my $decoded_json = decode_json $json;
 
-        foreach my $res (@{$decoded_json->{'web-app'}->{servlet}}) {
+        foreach my $res ($decoded_json->{'web-app'}->{servlet}->@*) {
             $self->_add_result($res);
             # equivalent to $self->results->add(OpenQA::Parser::Result->new($res));
             # or $self->_add_single_result($res);

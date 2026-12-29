@@ -231,8 +231,8 @@ sub text_line ($record) {
     my $scope = $parent ? sprintf "parent %d '%s'", $parent->{id}, $parent->{name} : 'no parent';
     my $settings = join ' ', map { format_setting($record->{settings}->{$_}, $_) } @SETTINGS;
     my $ineffective
-      = @{$record->{ineffective}}
-      ? sprintf ' [ineffective: %s]', join ', ', @{$record->{ineffective}}
+      = $record->{ineffective}->@*
+      ? sprintf ' [ineffective: %s]', join ', ', $record->{ineffective}->@*
       : '';
     return sprintf "%s %d '%s' (%s): %s%s\n",
       $record->{kind}, $record->{id}, $record->{name}, $scope, $settings, $ineffective;

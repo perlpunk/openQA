@@ -175,7 +175,7 @@ sub edit ($self) {
                 $needle->{json}, $needle->{error}, \@error_messages
             ) || next;
             my $matches = $needle_info->{matches};
-            for my $match (@{$needle->{area}}) {
+            for my $match ($needle->{area}->@*) {
                 my %area = (
                     xpos => int $match->{x},
                     width => int $match->{w},
@@ -236,7 +236,7 @@ sub edit ($self) {
         $default_needle->{area} = [];
         $default_needle->{properties} = [];
         my $name = $self->param('moduleid');
-        if (@{$screenshot->{tags}}) {
+        if ($screenshot->{tags}->@*) {
             # concat the module name and the tag unless the tag already starts
             # with the module name
             my $ftag = $screenshot->{tags}->[0];
@@ -317,7 +317,7 @@ sub _basic_needle_info (
 
     # Transform string-workaround-properties into HASH-workaround-properties
     $needle->{properties}
-      = [map { ref eq 'HASH' ? $_ : {name => $_, value => find_bug_number($name)} } @{$needle->{properties}}];
+      = [map { ref eq 'HASH' ? $_ : {name => $_, value => find_bug_number($name)} } $needle->{properties}->@*];
 
     return ($needle, undef);
 }
@@ -355,7 +355,7 @@ sub _extended_needle_info (
         $needle_info->{avg_similarity} = map_error_to_avg($error);
         $needle_info->{title} = $needle_info->{avg_similarity} . '%: ' . $needle_name;
     }
-    for my $tag (@{$needle_info->{tags}}) {
+    for my $tag ($needle_info->{tags}->@*) {
         push @$overall_list_of_tags, $tag unless grep { /^$tag$/ } @$overall_list_of_tags;
     }
     return $needle_info;
@@ -475,7 +475,7 @@ sub _calc_match ($area) {
 }
 
 sub _calc_matches ($needle, $areas) {
-    push @{$needle->{matches}}, map { _calc_match($_) } @$areas;
+    push $needle->{matches}->@*, map { _calc_match($_) } @$areas;
     $needle->{avg_similarity} //= map_error_to_avg($needle->{error});
     return $needle;
 }
@@ -493,7 +493,7 @@ sub viewimg ($self) {
 
     # initialize hash to store needle lists by tags
     my %needles_by_tag;
-    for my $tag (@{$module_detail->{tags}}) {
+    for my $tag ($module_detail->{tags}->@*) {
         $needles_by_tag{$tag} = [];
     }
 
@@ -507,7 +507,7 @@ sub viewimg ($self) {
 
         # handle case when the needle has (for some reason) no tags
         if (!$tags) {
-            push @{$needles_by_tag{'tags unknown'} //= []}, $needle_info;
+            push $needles_by_tag{'tags unknown'}->@*, $needle_info;
             return undef;
         }
 
@@ -568,7 +568,7 @@ sub viewimg ($self) {
 
     # load other needle matches
     if ($module_detail->{needles}) {
-        for my $needle (@{$module_detail->{needles}}) {
+        for my $needle ($module_detail->{needles}->@*) {
             my $needlename = $needle->{name};
             my ($needleinfo)
               = $self->_basic_needle_info($needlename, $distri, $dversion, $needle->{json}, $needle_dir, $needle_ref,
@@ -590,7 +590,7 @@ sub viewimg ($self) {
     my $has_selection = defined $primary_match;
     for my $tag (keys %needles_by_tag) {
         my @sorted_needles = sort { $b->{avg_similarity} <=> $a->{avg_similarity} || $a->{name} cmp $b->{name} }
-          @{$needles_by_tag{$tag}};
+          $needles_by_tag{$tag}->@*;
         $needles_by_tag{$tag} = \@sorted_needles;
 
         # preselect a rather good needle

@@ -359,7 +359,7 @@ subtest 'settings and details pages show lifecycle notices' => sub {
 
     my @queries;
     my $dbh = $t->app->schema->storage->dbh;
-    local $dbh->{Callbacks} = {%{$dbh->{Callbacks} // {}}, prepare => sub { push @queries, $_[1]; return }};
+    local $dbh->{Callbacks} = {$dbh->{Callbacks} // {}->%*, prepare => sub { push @queries, $_[1]; return }};
     my $reset_queries = sub { @queries = (); $dbh->{CachedKids} = {} };
 
     for my $case (

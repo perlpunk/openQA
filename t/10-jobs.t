@@ -1033,9 +1033,9 @@ subtest 'job with skipped modules' => sub {
         ['skip', undef, OpenQA::Jobs::Constants::FAILED],
     ];
 
-    for my $tm (@{$test_matrix}) {
+    for my $tm ($test_matrix->@*) {
         my %_settings = %settings;
-        my @tm_str = map { $_ // 'undef' } @{$tm};
+        my @tm_str = map { $_ // 'undef' } $tm->@*;
         my %module_count = (ok => 0, softfail => 0, fail => 0, undef => 0, skip => 0);
         $module_count{$tm_str[0]} = $module_count{$tm_str[0]} + 1;
         $module_count{$tm_str[1]} = $module_count{$tm_str[1]} + 1;
@@ -1107,8 +1107,8 @@ subtest 'job setting based retriggering' => sub {
         $minion->backend->pg->db->query(q{select * from minion_jobs where task = $1 order by id asc}, $task)->hashes;
         # note: Querying DB directly as `$minion->jobs({tasks => [$task]})` does not return parents.
     };
-    my $restart_job_count_before = @{$get_jobs->('restart_job')};
-    my $finalize_job_count_before = @{$get_jobs->('finalize_job_results')};
+    my $restart_job_count_before = $get_jobs->('restart_job')->@*;
+    my $finalize_job_count_before = $get_jobs->('finalize_job_results')->@*;
     $job->update({state => SCHEDULED, result => NONE});
     $job->done(result => FAILED);
     stdout_like { perform_minion_jobs($minion) } qr/Job \d+ duplicated as \d+/,
@@ -1182,7 +1182,7 @@ subtest 'AMQP event emission for job restarts within Minion tasks' => sub {
     my $event = $published{'suse.openqa.job.restart'};
     is $event->{id}, $job_id, 'event contains original job ID';
     is $event->{auto}, 1, 'event marked as auto restart';
-    my ($user_id, $connection, $type, $data) = @{$event_body[1]};
+    my ($user_id, $connection, $type, $data) = $event_body[1]->@*;
     is $user_id, undef, 'user_id is undef for Minion restart';
     is $connection, undef, 'connection is undef for Minion restart';
     is $type, 'openqa_job_restart', 'type matches event type';
@@ -1361,15 +1361,15 @@ subtest 'error handling when reading job module results' => sub {
     my $errors = [];
     my $results = $valid_module->results(errors => $errors);
     is scalar @$errors, 0, 'no errors returned if JSON file exists' or always_explain $results;
-    is scalar @{$results->{details}}, 1, 'details returned if JSON file exists' or always_explain $results;
+    is scalar $results->{details}->@*, 1, 'details returned if JSON file exists' or always_explain $results;
 
     $results = $empty_module->results(errors => $errors);
     is scalar @$errors, 0, 'no errors returned if JSON file empty' or always_explain $results;
-    is scalar @{$results->{details}}, 0, 'empty details returned if JSON file empty' or always_explain $results;
+    is scalar $results->{details}->@*, 0, 'empty details returned if JSON file empty' or always_explain $results;
 
     $results = $broken_module->results(errors => $errors);
     like $errors->[0], qr/Malformed.*JSON/i, 'error returned if JSON file malformed' or always_explain $results;
-    is scalar @{$results->{details}}, 0, 'empty details returned if JSON file malformed' or always_explain $results;
+    is scalar $results->{details}->@*, 0, 'empty details returned if JSON file malformed' or always_explain $results;
 };
 
 subtest 'marking job as linked' => sub {
@@ -1544,7 +1544,7 @@ subtest 'history isolation keys separate the scenario history' => sub {
           ->status_is(200, 'history API returns successful response for valid job');
 
         my $res_all = $t->tx->res->json;
-        my $ids_all = [sort { $a <=> $b } map { $_->{id} } @{$res_all->{jobs}}];
+        my $ids_all = [sort { $a <=> $b } map { $_->{id} } $res_all->{jobs}->@*];
         my @expected_all = sort { $a <=> $b } ($pr1a->id, $pr1b->id, $pr2->id, $cur->id);
         is_deeply $ids_all, \@expected_all,
           'non-strict/generalized history API returns all jobs from all PRs and current job';
@@ -1552,14 +1552,14 @@ subtest 'history isolation keys separate the scenario history' => sub {
         $t->get_ok("/api/v1/jobs/$cur_id/history?strict=1")
           ->status_is(200, 'strict history API returns successful response');
         my $res_strict = $t->tx->res->json;
-        my $ids_strict = [sort { $a <=> $b } map { $_->{id} } @{$res_strict->{jobs}}];
+        my $ids_strict = [sort { $a <=> $b } map { $_->{id} } $res_strict->{jobs}->@*];
         my @expected_strict = sort { $a <=> $b } ($pr1a->id, $pr1b->id, $cur->id);
         is_deeply $ids_strict, \@expected_strict, 'strict history API filters out jobs from other PRs';
 
         $t->get_ok("/api/v1/jobs/$cur_id/history?strict=0&isolation_keys=PR_ID")
           ->status_is(200, 'history API with custom isolation keys returns successful response');
         my $res_custom = $t->tx->res->json;
-        my $ids_custom = [sort { $a <=> $b } map { $_->{id} } @{$res_custom->{jobs}}];
+        my $ids_custom = [sort { $a <=> $b } map { $_->{id} } $res_custom->{jobs}->@*];
         is_deeply $ids_custom, \@expected_strict,
           'history API with explicit PR_ID isolation key matches same-PR results';
     };

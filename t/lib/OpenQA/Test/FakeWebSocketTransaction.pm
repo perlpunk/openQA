@@ -29,7 +29,7 @@ sub send ($self, $message, $callback = undef) {
         return undef;    # uncoverable statement
     }
 
-    push @{$self->sent_messages}, $message;
+    push $self->sent_messages->@*, $message;
     Mojo::IOLoop->next_tick($callback) if $callback;
 
     my $res = Mojo::Message::Response->new;

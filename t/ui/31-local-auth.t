@@ -36,7 +36,7 @@ $deleted_user->update({deleted_at => DateTime->now});
 $schema->resultset('Users')->create_user('nopasslocal', provider => 'Local',);
 
 sub forge_session_for ($username) {
-    my $cookie = (grep { $_->name eq $t->app->sessions->cookie_name } @{$t->ua->cookie_jar->all})[0];
+    my $cookie = (grep { $_->name eq $t->app->sessions->cookie_name } $t->ua->cookie_jar->all->@*)[0];
     my $c = $t->app->build_controller;
     $c->req->cookies($cookie);
     $t->app->sessions->load($c);
@@ -100,7 +100,7 @@ subtest 'rejection of invalid credentials on POST request' => sub {
 
     my $csrf_token = csrf_from('/login');
     for my $case (@invalid_login_cases) {
-        $t->post_ok('/login', form => {%{$case->{form}}, csrf_token => $csrf_token})
+        $t->post_ok('/login', form => {$case->{form}->%*, csrf_token => $csrf_token})
           ->status_is(403, "status 403 returned for $case->{desc}")
           ->content_is('Invalid username or password', "standard error message returned for $case->{desc}");
     }
@@ -276,7 +276,7 @@ subtest 'rejection of invalid registration policy and duplicate username' => sub
     }
 
     for my $case (@invalid_registration_cases) {
-        $t->post_ok('/register', form => {%{$case->{form}}, csrf_token => csrf_from('/register')})
+        $t->post_ok('/register', form => {$case->{form}->%*, csrf_token => csrf_from('/register')})
           ->status_is(403, "status 403 returned for $case->{desc}")
           ->content_like($case->{err}, "expected policy error message for $case->{desc}");
     }
@@ -422,7 +422,7 @@ subtest 'password change validation and CSRF enforcement' => sub {
     );
 
     for my $case (@invalid_password_change_cases) {
-        $t->post_ok('/password_change', form => {%{$case->{form}}, csrf_token => $csrf_token})
+        $t->post_ok('/password_change', form => {$case->{form}->%*, csrf_token => $csrf_token})
           ->status_is(403, "status 403 returned for $case->{desc}")
           ->content_like($case->{err}, "expected policy error message for $case->{desc}");
     }

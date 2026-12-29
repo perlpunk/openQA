@@ -16,7 +16,7 @@ sub _create_jobs ($self, $client, $args, $options, $job_ids) {
     my $json = $tx->res->json;
     my $scheduled_product_id = $json->{scheduled_product_id};
     push @$job_ids, $json->{id} if defined $json->{id} && ref $json->{id} eq '';
-    push @$job_ids, @{$json->{ids}} if ref $json->{ids} eq 'ARRAY';
+    push @$job_ids, $json->{ids}->@* if ref $json->{ids} eq 'ARRAY';
     if (my $job_count = @$job_ids) {
         my $host_url = Mojo::URL->new($self->host);
         say $job_count == 1 ? '1 job has been created:' : "$job_count jobs have been created:";

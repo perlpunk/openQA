@@ -63,7 +63,7 @@ sub needle ($self) {
         # we got something like subdir/needle.json, $path will be "subdir"
         $needledir .= "/$path";
     }
-    push @{$self->static->paths}, $needledir;
+    push $self->static->paths->@*, $needledir;
 
     # name is an URL parameter and can't contain slashes, so it should be safe
     return $self->_serve_static($name . $format);
@@ -76,7 +76,7 @@ sub _needle_by_id_and_extension ($self, $extension) {
     my $needle_dir = $needle->directory->path;
     my $needle_filename = $needle->name . $extension;
 
-    push @{$self->static->paths}, $needle_dir;
+    push $self->static->paths->@*, $needle_dir;
     return $self->_serve_static($needle_filename);
 }
 
@@ -99,7 +99,7 @@ sub _set_test ($self) {
 
     $self->{testdirname} = $self->{job}->result_dir;
     return undef unless $self->{testdirname};
-    push @{$self->static->paths}, $self->{testdirname}, "$self->{testdirname}/ulogs";
+    push $self->static->paths->@*, $self->{testdirname}, "$self->{testdirname}/ulogs";
     return 1;
 }
 
@@ -251,7 +251,7 @@ sub test_thumbnail ($self) {
 
 # this is the agnostic route to images - usually served by apache directly
 sub thumb_image ($self) {
-    push @{$self->static->paths}, imagesdir();
+    push $self->static->paths->@*, imagesdir();
 
     # name is an URL parameter and can't contain slashes, so it should be safe
     my $dir = $self->param('md5_dirname') || ($self->param('md5_1') . '/' . $self->param('md5_2'));

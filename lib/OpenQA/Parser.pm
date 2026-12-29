@@ -64,7 +64,7 @@ sub reset ($self) {
         do { $self->{$_}->reset(); next } if blessed $self->{$_} && $self->{$_}->can('reset');
         $self->{$_} = undef;
       }
-      for (sort keys %{$self});
+      for (sort keys $self->%*);
 }
 
 # Serialization - tree building functions
@@ -83,11 +83,11 @@ sub gen_tree_el ($el) {
     }
     elsif (reftype $el eq 'ARRAY') {
         warn 'Serialization is officially supported only if object can be turned into an array with ->to_array()';
-        $el_ref = [@{$el}];
+        $el_ref = [$el->@*];
     }
     elsif (reftype $el eq 'HASH') {
         warn 'Serialization is officially supported only if object can be hashified with ->to_hash()';
-        $el_ref = {%{$el}};
+        $el_ref = {$el->%*};
     }
     else {
         warn 'Data type with format not supported for serialization';
@@ -99,13 +99,13 @@ sub gen_tree_el ($el) {
 
 sub _build_tree ($self) {
     my $tree;
-    my @coll = sort keys %{$self};
+    my @coll = sort keys $self->%*;
 
     foreach my $collection (@coll) {
         if (blessed $self->{$collection} && $self->{$collection}->can('each')) {
             $self->$collection->each(
                 sub ($item, $i) {
-                    push @{$tree->{$collection}}, gen_tree_el($item);
+                    push $tree->{$collection}->@*, gen_tree_el($item);
                 });
         }
         else {
@@ -125,7 +125,7 @@ sub restore_el ($obj) {
     my $data = $obj->{OpenQA::Parser::DATA_FIELD()};
 
     {
-        return $type->can('new') ? $type->new(ref $data eq 'ARRAY' ? @{$data} : $data) : $data;
+        return $type->can('new') ? $type->new(ref $data eq 'ARRAY' ? $data->@* : $data) : $data;
     };
 }
 
@@ -134,7 +134,7 @@ sub restore_tree_section ($ref) {
         walker $ref => sub ($key, $value, $keys, $parent) {
             my $hash = $ref;
             for my $i (0 .. $#$keys - 1) {
-                my ($type, $kk) = @{$keys->[$i]};
+                my ($type, $kk) = $keys->[$i]->@*;
                 $hash = $hash->{$kk} if $type eq 'HASH';
                 $hash = $hash->[$kk] if $type eq 'ARRAY';
             }
@@ -148,12 +148,12 @@ sub restore_tree_section ($ref) {
 }
 
 sub _load_tree ($self, $tree) {
-    my @coll = sort keys %{$tree};
+    my @coll = sort keys $tree->%*;
 
     try {
         foreach my $collection (@coll) {
             if (ref $tree->{$collection} eq 'ARRAY') {
-                $self->$collection->add(restore_el($_)) for @{$tree->{$collection}};
+                $self->$collection->add(restore_el($_)) for $tree->{$collection}->@*;
             }
             else {
                 $self->{$collection} = restore_el($tree->{$collection});

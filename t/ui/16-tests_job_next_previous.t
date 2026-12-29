@@ -143,12 +143,12 @@ is $state->get_attribute('title'), 'Done: passed', 'the latest job 99947 was pas
 is +(shift @tds)->get_text(), '0092', 'build of 99947 is 0092';
 check_worker_cell(shift @tds, 99947);
 is +(shift @tds)->get_text(), '2 hours ago ( 01:58 hours )', 'finished and duration of 99947';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99945')},
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99945')->@*,
   1, 'found nearest previous job 99945';
-is scalar @{$driver->find_elements(q{//*[@title='Done: incomplete']}, 'xpath')}, 6, 'include 6 incomletes in page 1';
+is scalar $driver->find_elements(q{//*[@title='Done: incomplete']}, 'xpath')->@*, 6, 'include 6 incomletes in page 1';
 $driver->find_element('[aria-label="Next"]')->click();
-is scalar @{$driver->find_elements(q{//*[@title='Done: incomplete']}, 'xpath')}, 2, 'include 2 incomletes in page 2';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99901')},
+is scalar $driver->find_elements(q{//*[@title='Done: incomplete']}, 'xpath')->@*, 2, 'include 2 incomletes in page 2';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99901')->@*,
   1, 'found farmost previous job 99901';
 
 # select the most previous job in the table and check its job next and previous results
@@ -167,11 +167,11 @@ is $state->get_attribute('title'), 'Done: passed', 'the latest job 99901 was pas
 is +(shift @tds)->get_text(), '0091', 'build of 99901 is 0091';
 is +(shift @tds)->get_text(), '', 'worker column is empty for job 99901 without worker';
 is +(shift @tds)->get_text(), '4 hours ago ( 01:00 hours )', 'finished and duration of 99901';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99902')}, 1, 'found nearest next job 99902';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99902')->@*, 1, 'found nearest next job 99902';
 $driver->find_element('[aria-label="Previous"]')->click();
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99946')}, 1, 'found farmost next job 99946';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99946')->@*, 1, 'found farmost next job 99946';
 check_worker_cell($driver->find_element('#job_next_previous_table #job_result_99946 td:nth-child(4)'), 99946);
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99947')}, 1, 'found next and latest job 99947';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99947')->@*, 1, 'found next and latest job 99947';
 
 # select the latest job in the table and check its job next and previous results
 $driver->find_element('[href="/tests/99947"]')->click();
@@ -187,10 +187,10 @@ is $state->get_attribute('title'), 'Done: passed', 'the latest job 99947 was pas
 is +(shift @tds)->get_text(), '0092', 'build of 99947 is 0092';
 check_worker_cell(shift @tds, 99947);
 is +(shift @tds)->get_text(), '2 hours ago ( 01:58 hours )', 'finished and duration of 99947';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99946')},
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99946')->@*,
   1, 'found nearest previous job 99946';
 $driver->find_element('[aria-label="Next"]')->click();
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99901')},
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99901')->@*,
   1, 'found farmost previous job 99901';
 
 #check build links to overview page
@@ -216,7 +216,7 @@ is $state->get_attribute('title'), 'running', 'job 99963 was running';
 is +(shift @tds)->get_text(), '0091', 'build of 99963 is 0091';
 is +(shift @tds)->get_text(), '', 'worker column is empty for running job 99963 without worker';
 is +(shift @tds)->get_text(), 'Not yet: running', '99963 is not yet finished';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99962')}, 1, 'found previous job 99962';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99962')->@*, 1, 'found previous job 99962';
 
 $driver->find_element_by_link_text('All Tests')->click();
 wait_for_ajax(msg => 'wait for All Tests displayed before looking for 99928');
@@ -267,9 +267,9 @@ $driver->get('/tests/99947?previous_limit=10#next_previous');
 wait_for_ajax();
 ($entries) = $driver->get_text('#job_next_previous_table_info') =~ /of (\d+) (entries|entry)$/;
 is $entries, 12, '10 previous of 99947, 99947 itself and note about limit shown';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99947')}, 1, 'found current job 99947';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99947')->@*, 1, 'found current job 99947';
 $driver->find_element('[aria-label="Next"]')->click();
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99909')}, 1, 'found 10th previous job 99909';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99909')->@*, 1, 'found 10th previous job 99909';
 
 $driver->get('/tests/99901?next_limit=10#next_previous');
 wait_for_ajax();
@@ -277,20 +277,20 @@ wait_for_ajax();
 is $entries, 13, '10 next of 99901, 99901 itself, the latest and the note about the limit shown';
 $init_page = $driver->find_element_by_xpath(q{//*[@class='dt-paging-button page-item active']})->get_text();
 is $init_page, 2, 'init page is 2 for 99901';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99901')}, 1, 'found current job 99901';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99901')->@*, 1, 'found current job 99901';
 $driver->find_element('[aria-label="Previous"]')->click();
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99947')}, 1, 'found the latest job 99947';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99947')->@*, 1, 'found the latest job 99947';
 
 $driver->get('/tests/99908?previous_limit=3&next_limit=2#next_previous');
 wait_for_ajax();
 ($entries) = $driver->get_text('#job_next_previous_table_info') =~ /of (\d+) (entries|entry)$/;
 is $entries, 9, '3 previous and 2 next of 99901, 99901 itself, the latest and the limit notes shown';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99908')}, 1, 'found current job 99908';
-is scalar @{$driver->find_elements('#job_next_previous_table #job_result_99947')}, 1, 'found the latest job 99947';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99908')->@*, 1, 'found current job 99908';
+is scalar $driver->find_elements('#job_next_previous_table #job_result_99947')->@*, 1, 'found the latest job 99947';
 
 $driver->get('/tests/latest?previous_limit=1&next_limit=1#next_previous');
 wait_for_ajax();
-is scalar @{$driver->find_elements('#job_next_previous_table tbody tr', 'css')},
+is scalar $driver->find_elements('#job_next_previous_table tbody tr', 'css')->@*,
   1, 'job next and previous of the latest job - 99981';
 element_not_present '#job_next_previous_table_wrapper .alert', 'no info about limit present';
 
@@ -376,11 +376,11 @@ subtest 'history isolation toggle for "Next & Previous"' => sub {
     my $current = $base_id + 3;    # a PR 1 job
 
     $t->get_ok("/tests/$current/ajax", 'generalized next/previous')->status_is(200);
-    my %gen = map { $_->{id} => 1 } @{$t->tx->res->json->{data}};
+    my %gen = map { $_->{id} => 1 } $t->tx->res->json->{data}->@*;
     ok $gen{$base_id + 4}, 'generalized view includes a job from the other PR';
 
     $t->get_ok("/tests/$current/ajax?strict=1", 'strict next/previous')->status_is(200);
-    my %strict = map { $_->{id} => 1 } @{$t->tx->res->json->{data}};
+    my %strict = map { $_->{id} => 1 } $t->tx->res->json->{data}->@*;
     ok !$strict{$base_id + 4}, 'strict view excludes jobs from the other PR';
     ok $strict{$base_id + 1}, 'strict view keeps same-PR jobs';
     ok $strict{$current}, 'strict view keeps the current job';
@@ -401,13 +401,13 @@ subtest 'history isolation toggle for "Next & Previous"' => sub {
         wait_for_element
           selector => "#job_next_previous_table [href='/tests/" . ($base_id + 1) . "']",
           desc => 'strict view lists the same-PR job';
-        is scalar @{$driver->find_elements("#job_next_previous_table [href='/tests/" . ($base_id + 4) . "']")}, 0,
+        is scalar $driver->find_elements("#job_next_previous_table [href='/tests/" . ($base_id + 4) . "']")->@*, 0,
           'strict view excludes the other PR';
         $toggle->click;
         wait_for_ajax msg => 'table reloaded after disabling strict';
         unlike $driver->get_current_url, qr/strict=1/, 'URL no longer requests the strict view';
         ok !$toggle->is_selected, 'strict toggle unchecked again';
-        is scalar @{$driver->find_elements("#job_next_previous_table [href='/tests/" . ($base_id + 4) . "']")}, 1,
+        is scalar $driver->find_elements("#job_next_previous_table [href='/tests/" . ($base_id + 4) . "']")->@*, 1,
           'generalized view includes the other PR again';
     };
 
@@ -419,7 +419,7 @@ subtest 'history isolation toggle for "Next & Previous"' => sub {
         }
         my $cur = $base_id + 11;
         $t->get_ok("/tests/$cur/ajax?strict=1", 'strict via default key')->status_is(200);
-        my %strict = map { $_->{id} => 1 } @{$t->tx->res->json->{data}};
+        my %strict = map { $_->{id} => 1 } $t->tx->res->json->{data}->@*;
         ok $strict{$base_id + 10}, 'keeps same-submission job';
         ok !$strict{$base_id + 12}, 'excludes a different submission';
         $driver->get("/tests/$cur#next_previous");

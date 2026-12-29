@@ -97,7 +97,7 @@ sub _handle_verified ($c, $vident) {
 }
 
 sub auth_response ($c) {
-    my %params = @{$c->req->params->pairs};
+    my %params = $c->req->params->pairs->@*;
     my $url = $c->app->config->{global}->{base_url} || $c->req->url->base;
     return (error => 'Got response on http but https is forced. MOJO_REVERSE_PROXY not set?')
       if ($c->app->config->{openid}->{httpsonly} && $url !~ /^https:\/\//);

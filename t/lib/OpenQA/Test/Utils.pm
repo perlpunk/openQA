@@ -418,7 +418,7 @@ sub setup_worker ($worker, $host) {    # uncoverable statement
 
     $worker->settings->webui_hosts([]);    # uncoverable statement
     $worker->settings->webui_host_specific_settings({});    # uncoverable statement
-    push @{$worker->settings->webui_hosts}, $host;    # uncoverable statement
+    push $worker->settings->webui_hosts->@*, $host;    # uncoverable statement
     $worker->settings->webui_host_specific_settings->{$host} = {};    # uncoverable statement
     $worker->log_setup_info;    # uncoverable statement
 }
@@ -613,7 +613,7 @@ package Test::FakeSubprocess {
     use Mojo::Base 'Mojo::EventEmitter', -signatures;
     has pid => 12345;
     has progress_args => sub { [] };
-    sub progress ($self, @args) { push @{$self->progress_args}, [@args]; $self->emit(progress => @args) }
+    sub progress ($self, @args) { push $self->progress_args->@*, [@args]; $self->emit(progress => @args) }
 }
 
 sub mock_io_loop (%args) {

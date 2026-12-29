@@ -147,7 +147,7 @@ sub create_from_settings ($self, $settings, $scheduled_product_id = undef) {
       = Mojolicious::Validator::Validation->new(validator => Mojolicious::Validator->new, input => \%special_settings);
     my $test = $v->required('TEST')->like(TEST_NAME_REGEX)->param;
     my $prio = $v->optional('_PRIORITY')->num->param;
-    die 'The following settings are invalid: ' . join(', ', @{$v->failed}) . "\n" if $v->has_error;
+    die 'The following settings are invalid: ' . join(', ', $v->failed->@*) . "\n" if $v->has_error;
 
     # assign group ID and priority
     my $group_id = delete $settings{GROUP_ID};
@@ -232,13 +232,13 @@ sub _apply_prio_throttling ($self, $settings, $new_job_args, $group = undef) {
     }
     if ($config && (my $throttling = $config->{misc_limits}->{prio_throttling_data})) {
         my @timeout_settings = ($settings->{TIMEOUT_SCALE}, $settings->{MAX_JOB_TIME});
-        for my $mjt_rule (@{$throttling->{MAX_JOB_TIME} // []}) {
+        for my $mjt_rule ($throttling->{MAX_JOB_TIME} // []->@*) {
             next if exists $mjt_rule->{operator};
             my $info = _apply_max_job_time_prio(@timeout_settings, $mjt_rule, $new_job_args);
             push @throttling_info, $info if $info;
         }
         for my $resource (sort keys %$throttling) {
-            for my $rule (@{$throttling->{$resource}}) {
+            for my $rule ($throttling->{$resource}->@*) {
                 my $value = $settings->{$resource};
                 my $op = $rule->{operator} // '';
                 if (defined $value && !$op) {
@@ -335,10 +335,10 @@ sub _handle_dependency_settings ($self, $settings, $new_job_args) {
         my $dependency_type = $dependency_definition->{dependency_type};
         for my $id (@$ids) {
             if ($dependency_type eq OpenQA::JobDependencies::Constants::DIRECTLY_CHAINED) {
-                my $parent_worker_classes = join ',', @{$job_settings->all_values_sorted($id, 'WORKER_CLASS')};
+                my $parent_worker_classes = join ',', $job_settings->all_values_sorted($id, 'WORKER_CLASS')->@*;
                 _handle_directly_chained_dep($parent_worker_classes, $id, $settings);
             }
-            push @{$new_job_args->{parents}}, {parent_job_id => $id, dependency => $dependency_type};
+            push $new_job_args->{parents}->@*, {parent_job_id => $id, dependency => $dependency_type};
         }
     }
 }
@@ -375,7 +375,7 @@ sub _prepare_complex_query_search_args ($self, $args) {
 
     if ($args->{module_re}) {
         my $modules = $self->_search_modules($args->{module_re});
-        push @{$args->{modules}}, @$modules;
+        push $args->{modules}->@*, @$modules;
     }
 
     if ($args->{modules}) {
@@ -458,7 +458,7 @@ sub _prepare_complex_query_search_args ($self, $args) {
         push @conds, \['(select id from comments where job_id = me.id and text like ? limit 1) is not null', "%$c%"];
     }
 
-    push @conds, @{$args->{additional_conds}} if $args->{additional_conds};
+    push @conds, $args->{additional_conds}->@* if $args->{additional_conds};
     my %attrs;
     $attrs{columns} = $args->{columns} if $args->{columns};
     $attrs{prefetch} = $args->{prefetch} if $args->{prefetch};
@@ -636,7 +636,7 @@ sub mark_job_linked ($self, $jobid, $referer_url) {
     my $app = OpenQA::App->singleton;
     return undef unless $referer_host;
     return log_trace("Unrecognized referer '$referer_host'")
-      unless grep { $referer_host eq $_ } @{$app->config->{global}->{recognized_referers}};
+      unless grep { $referer_host eq $_ } $app->config->{global}->{recognized_referers}->@*;
     my $job = $self->find({id => $jobid});
     return undef if !$job || ($referer->path_query =~ /^\/?$/);
     my $comments = $job->comments;

@@ -313,7 +313,7 @@ sub start ($self) {
     # update settings received from web UI with worker-specific stuff
     my $worker = $self->worker;
     my $global_worker_settings = $worker->settings->global_settings;
-    @{$job_settings}{keys %$global_worker_settings} = values %$global_worker_settings;
+    $job_settings->@{keys %$global_worker_settings} = values %$global_worker_settings;
 
     # set OPENQA_HOSTNAME environment variable (likely not used anywhere but who knows for sure)
     my $client = $self->client;
@@ -1030,7 +1030,7 @@ sub _upload_results_step_2_1_upload_images ($self) {
         $self->_upload_log_file(\%thumb_args);
     }
 
-    for my $file (keys %{$self->files_to_send}) {
+    for my $file (keys $self->files_to_send->%*) {
         my %args = (file => {file => $self->_result_file_path($file), filename => $file}, image => 0, thumb => 0);
         $self->_upload_log_file(\%args);
     }
@@ -1093,8 +1093,8 @@ sub post_upload_progress_to_liveviewhandler ($self, $upload_up_to, $callback) {
     my %new_progress_info = (
         upload_up_to => $upload_up_to,
         upload_up_to_current_module => $current_test_module && $upload_up_to && $current_test_module eq $upload_up_to,
-        outstanding_files => scalar(keys %{$self->files_to_send}),
-        outstanding_images => scalar(keys %{$self->images_to_send}),
+        outstanding_files => scalar(keys $self->files_to_send->%*),
+        outstanding_images => scalar(keys $self->images_to_send->%*),
     );
 
     # skip if the progress hasn't changed
@@ -1348,12 +1348,12 @@ sub _read_result_file ($self, $upload_up_to, $extra_test_order) {
         $last_test_module = $test;
         $ret{$test} = $result;
         if ($result->{extra_test_results}) {
-            for my $extra_test (@{$result->{extra_test_results}}) {
+            for my $extra_test ($result->{extra_test_results}->@*) {
                 ++$skipped and next unless my $extra_test_name = $extra_test->{name};
                 ++$skipped and next unless my $extra_result = $self->_read_module_result($extra_test_name);
                 $ret{$extra_test_name} = $extra_result;
             }
-            push @{$extra_test_order}, @{$result->{extra_test_results}};
+            push $extra_test_order->@*, $result->{extra_test_results}->@*;
         }
 
         last if $test eq $upload_up_to;
@@ -1385,7 +1385,7 @@ sub _read_module_result ($self, $test) {
 
     my $images_to_send = $self->images_to_send;
     my $files_to_send = $self->files_to_send;
-    for my $d (@{$result->{details}}) {
+    for my $d ($result->{details}->@*) {
         for my $type (qw(screenshot audio text)) {
             my $file = $d->{$type};
             next unless $file;
@@ -1469,14 +1469,14 @@ sub _optimize_image ($image, $job_settings, $optipng_bin = 'optipng', $pngquant_
 sub _ignore_known_images ($self, $known_images = undef) {
     $self->{_known_images} = $known_images if ref $known_images eq 'ARRAY';
     my $images_to_send = $self->images_to_send;
-    delete $images_to_send->{$_} for @{$self->known_images};
+    delete $images_to_send->{$_} for $self->known_images->@*;
     return undef;
 }
 
 sub _ignore_known_files ($self, $known_files = undef) {
     $self->{_known_files} = $known_files if ref $known_files eq 'ARRAY';
     my $files_to_send = $self->files_to_send;
-    delete $files_to_send->{$_} for @{$self->known_files};
+    delete $files_to_send->{$_} for $self->known_files->@*;
     return undef;
 }
 

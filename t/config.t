@@ -267,7 +267,7 @@ subtest 'openqa.ini documentation check' => sub {
     for my $section (sort keys %$defaults) {
         # skip internal/dynamic sections
         next if $section =~ /^(plugin_links|hooks|test_preset example|assets\/storage_duration|carry_over)$/;
-        for my $key (sort keys %{$defaults->{$section}}) {
+        for my $key (sort keys $defaults->{$section}->%*) {
             # skip deprecated/internal/currently undocumented keys
             next
               if $section eq 'global'

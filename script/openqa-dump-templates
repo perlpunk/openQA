@@ -145,20 +145,20 @@ sub tables (@args) {
 my %tables = tables(@ARGV);
 
 if ($options{group}) {
-    $options{group} = {map { $_ => 1 } @{$options{group}}};
+    $options{group} = {map { $_ => 1 } $options{group}->@*};
     $tables{JobTemplates} = 1;
     $tables{JobGroups} = 1;
 }
 if ($options{test}) {
-    $options{test} = {map { $_ => 1 } @{$options{test}}};
+    $options{test} = {map { $_ => 1 } $options{test}->@*};
     $tables{TestSuites} = 1;
 }
 if ($options{machine}) {
-    $options{machine} = {map { $_ => 1 } @{$options{machine}}};
+    $options{machine} = {map { $_ => 1 } $options{machine}->@*};
     $tables{Machines} = 1;
 }
 if ($options{product}) {
-    $options{product} = {map { $_ => 1 } @{$options{product}}};
+    $options{product} = {map { $_ => 1 } $options{product}->@*};
     $tables{Products} = 1;
 }
 
@@ -185,7 +185,7 @@ sub product_key ($r) {
 }
 
 if ($tables{JobGroups}) {
-    my $group = defined $options{group} ? (keys %{$options{group}})[0] // '' : '';
+    my $group = defined $options{group} ? (keys $options{group}->%*)[0] // '' : '';
     if ($options{convert}) {
         # use job_templates_scheduling, which converts if no YAML
         # string already exists
@@ -194,12 +194,12 @@ if ($tables{JobGroups}) {
         handle_error($group || 'all groups', $url, $res) unless $res->code && $res->code == 200;
         if ($group) {
             # This is already the YAML document of a single group
-            push @{$result{JobGroups}}, {group_name => $group, template => $res->json};
+            push $result{JobGroups}->@*, {group_name => $group, template => $res->json};
         }
         else {
             my $yaml = $res->json;
             foreach my $group (sort keys %$yaml) {
-                push @{$result{JobGroups}}, {group_name => $group, template => $yaml->{$group}};
+                push $result{JobGroups}->@*, {group_name => $group, template => $yaml->{$group}};
             }
         }
     }
@@ -212,7 +212,7 @@ if ($tables{JobGroups}) {
         for my $jgdata (@$jgroups) {
             next unless ($jgdata->{template});
             next if ($group && $jgdata->{name} ne $group);
-            push @{$result{JobGroups}}, {group_name => $jgdata->{name}, template => $jgdata->{template}};
+            push $result{JobGroups}->@*, {group_name => $jgdata->{name}, template => $jgdata->{template}};
         }
     }
 }
@@ -223,13 +223,13 @@ for my $table (qw(Machines TestSuites Products JobTemplates)) {
     $url->path($options{apibase} . '/' . decamelize($table));
     my $res = $client->get($url)->res;
     handle_error($table, $url, $res) unless $res->code && $res->code == 200;
-    my %tmp = (%result, %{$res->json});
+    my %tmp = (%result, $res->json->%*);
     %result = %tmp;
 }
 
 # special trick to dump all TestSuites used by specific JobTemplates
 if ($tables{JobTemplates} && $options{full}) {
-    for my $r (@{$result{JobTemplates}}) {
+    for my $r ($result{JobTemplates}->@*) {
         next if $options{group} && !$options{group}->{$r->{group_name}};
         $options{test}->{$r->{test_suite}->{name}} = 1;
         $options{machine}->{$r->{machine}->{name}} = 1;
@@ -247,7 +247,7 @@ sub handle_row ($table, $r) {
         # non-YAML template data for a group is not a good idea
         return undef
           if $r->{group_name} && $result{JobGroups} && grep { $r->{group_name} eq $_->{group_name} }
-          @{$result{JobGroups}};
+          $result{JobGroups}->@*;
         # see https://github.com/os-autoinst/openQA/pull/2071#issuecomment-2867855025
         if ($r->{settings} || $r->{description}) {
             print STDERR
@@ -280,9 +280,9 @@ sub jt_key ($jt) {
 }
 
 sub handle_table ($table) {
-    $result{$table} = [grep { defined } map { handle_row($table, $_) } @{$result{$table}}];
+    $result{$table} = [grep { defined } map { handle_row($table, $_) } $result{$table}->@*];
     if ($table eq 'JobTemplates') {
-        $result{$table} = [sort { jt_key($a) cmp jt_key($b) } @{$result{$table}}];
+        $result{$table} = [sort { jt_key($a) cmp jt_key($b) } $result{$table}->@*];
     }
 }
 

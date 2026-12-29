@@ -146,7 +146,7 @@ sub list ($self) {
     my $jas = $schema->resultset('JobsAssets')->search({job_id => {in => [keys %jobs]}}, {prefetch => ['asset']});
     while (my $ja = $jas->next) {
         my $job = $jobs{$ja->job_id};
-        push @{$job->{_assets}}, $ja->asset;
+        push $job->{_assets}->@*, $ja->asset;
     }
 
     # prefetch groups
@@ -161,7 +161,7 @@ sub list ($self) {
     while (my $m = $modules->next) {
         my $job = $jobs{$m->job_id};
         $job->{_modules} ||= [];
-        push @{$job->{_modules}}, $m;
+        push $job->{_modules}->@*, $m;
     }
 
     my @jobids = sort keys %jobs;
@@ -176,14 +176,14 @@ sub list ($self) {
             ],
         });
     while (my $dep = $s->next) {
-        push @{$children{$dep->parent_job_id}}, $dep;
-        push @{$parents{$dep->child_job_id}}, $dep;
+        push $children{$dep->parent_job_id}->@*, $dep;
+        push $parents{$dep->child_job_id}->@*, $dep;
     }
     my $js
       = $schema->resultset('JobSettings')
       ->search(\['job_id = ANY(?)', [{}, \@jobids]], {select => [qw(job_id key value)]});
     while (my $set = $js->next) {
-        push @{$settings{$set->job_id}}, $set;
+        push $settings{$set->job_id}->@*, $set;
     }
     my $o = $schema->resultset('Jobs')->search(\['clone_id = ANY(?)', [{}, \@jobids]], {select => [qw(id clone_id)]});
     while (my $orig = $o->next) {
@@ -201,16 +201,16 @@ sub list ($self) {
             origin => $origins{$id},
         );
         $jobhash->{modules} = [];
-        for my $module (@{$job->{_modules}}) {
+        for my $module ($job->{_modules}->@*) {
             my $modulehash = {
                 name => $module->name,
                 category => $module->category,
                 result => $module->result,
                 flags => []};
             for my $flag (qw(important fatal milestone always_rollback always_run)) {
-                push @{$modulehash->{flags}}, $flag if $module->get_column($flag);
+                push $modulehash->{flags}->@*, $flag if $module->get_column($flag);
             }
-            push @{$jobhash->{modules}}, $modulehash;
+            push $jobhash->{modules}->@*, $modulehash;
         }
         push @results, $jobhash;
     }
@@ -335,10 +335,10 @@ sub _create_job ($self, $global_params, $job_suffix, $job_specific_params, $mini
     my $job_id = $job->id;
     my $json = $self->{_json};
     (defined $job_suffix ? $json->{ids}->{$job_suffix} : $json->{id}) = $job_id;
-    push @{$self->{_event_data}}, {id => $job_id, %params};
+    push $self->{_event_data}->@*, {id => $job_id, %params};
 
     # enqueue gru jobs and calculate blocked by
-    push @{$downloads->{$_}}, [$job_id] for keys %$downloads;
+    push $downloads->{$_}->@*, [$job_id] for keys %$downloads;
     $self->gru->enqueue_download_jobs($downloads, $minion_ids);
     my $clones = create_git_clone_list($job_settings);
     $self->gru->enqueue_git_clones($clones, [$job_id], $minion_ids);
@@ -496,8 +496,8 @@ sub show ($self) {
         my $validation = $self->validation;
         $validation->optional('needles')->in(qw(all closest none));
         return $self->reply->validation_error({format => 'json'}) if $validation->has_error;
-        my @modules = grep { length } map { split /,/ } @{$self->every_param('modules')};
-        my @results = grep { length } map { split /,/ } @{$self->every_param('result')};
+        my @modules = grep { length } map { split /,/ } $self->every_param('modules')->@*;
+        my @results = grep { length } map { split /,/ } $self->every_param('result')->@*;
         my %valid_results = map { $_ => 1 } MODULE_RESULTS;
         my @invalid_results = grep { !$valid_results{$_} } @results;
         return $self->render(
@@ -1017,7 +1017,7 @@ sub _restart ($self, %args) {
 
     my $auto = defined $validation->param('dup_type_auto') ? int($validation->param('dup_type_auto')) : 0;
     my $comment = $validation->param('comment');
-    my %settings = map { split /=/, $_, 2 } @{$validation->every_param('set')};
+    my %settings = map { split /=/, $_, 2 } $validation->every_param('set')->@*;
     my @params = map { $validation->param($_) ? ($_ => 1) : () } @flags;
     push @params, clone => !defined $validation->param('clone') || $validation->param('clone');
     push @params, prio => int($validation->param('prio')) if defined $validation->param('prio');
@@ -1041,7 +1041,7 @@ sub _restart ($self, %args) {
         $self->emit_event(openqa_job_restart => \%event_data);
         push @urls, {map { $_ => $self->url_for('test', testid => $result->{$_}) } keys %$result};
     }
-    $self->emit_event(openqa_comment_create => $_) for @{$res->{comments}};
+    $self->emit_event(openqa_comment_create => $_) for $res->{comments}->@*;
 
     my $clone_id = ($dup_route && $single_job_id) ? ($duplicates->[0] // {})->{$single_job_id} : undef;
     $self->render(
@@ -1049,8 +1049,8 @@ sub _restart ($self, %args) {
             result => $duplicates,
             test_url => \@urls,
             defined $clone_id ? (id => $clone_id) : (),
-            @{$res->{warnings}} ? (warnings => $res->{warnings}) : (),
-            @{$res->{errors}} ? (errors => $res->{errors}) : (),
+            $res->{warnings}->@* ? (warnings => $res->{warnings}) : (),
+            $res->{errors}->@* ? (errors => $res->{errors}) : (),
             $res->{enforceable} ? (enforceable => 1) : (),
         });
 }

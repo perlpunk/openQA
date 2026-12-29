@@ -36,7 +36,7 @@ sub startup ($self) {
     $self->config->{no_localhost_auth} ||= 1;
 
     # Some plugins are shared between openQA micro services
-    push @{$self->plugins->namespaces}, 'OpenQA::Shared::Plugin', 'OpenQA::WebSockets::Plugin';
+    push $self->plugins->namespaces->@*, 'OpenQA::Shared::Plugin', 'OpenQA::WebSockets::Plugin';
     $self->plugin('Helpers');
     $self->plugin('SharedHelpers');
 

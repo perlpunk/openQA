@@ -125,7 +125,7 @@ sub find_candidate_needles ($enabled_expected = 1) {
     }
 
     # further assertions
-    my $selected_needle_count = scalar @{$driver->find_elements('#needlediff_selector tr.selected')};
+    my $selected_needle_count = scalar $driver->find_elements('#needlediff_selector tr.selected')->@*;
     ok $selected_needle_count <= 1, "at most one needle is selected at a time ($selected_needle_count selected)";
 
     # close the candidates menu again, return results
@@ -490,13 +490,13 @@ subtest 'running job' => sub {
         wait_for_ajax(msg => 'details tab rendered');
         my $test_modules_table = $driver->find_element_by_id('results');
         isnt $test_modules_table, undef, 'results table shown' or return undef;
-        is scalar @{$driver->find_child_elements($test_modules_table, 'tbody tr')}, 0, 'no results shown so far';
+        is scalar $driver->find_child_elements($test_modules_table, 'tbody tr')->@*, 0, 'no results shown so far';
     };
     subtest 'test module table is populated (without reload) when test modules become available' => sub {
         $job_modules->search({job_id => 99961})->update({job_id => 99963});
-        update_status sub { scalar @{$driver->find_elements('#results .result')} >= 1 }, 'test modules shown';
+        update_status sub { scalar $driver->find_elements('#results .result')->@* >= 1 }, 'test modules shown';
         is $driver->find_element('#module_glibc_i686 .result')->get_text, RUNNING, 'glibc_i686 is running';
-        is scalar @{$driver->find_elements('#results .result')},
+        is scalar $driver->find_elements('#results .result')->@*,
           $job_module_count, "all $job_module_count job modules rendered";
     };
     subtest 'missing text results are attempted to be reloaded' => sub {
@@ -680,7 +680,7 @@ subtest 'misc details: title, favicon, go back, go to source view, go to log vie
       $driver->get_current_url(),
       qr{.*/tests/99946/modules/installer_timezone/steps/1/src$},
       'on src page for installer_timezone test';
-    is @{$driver->find_elements('.ace_comment')}[0]->get_text, '#!/usr/bin/env perl', 'shebang rendered as comment';
+    is $driver->find_elements('.ace_comment')->@*[0]->get_text, '#!/usr/bin/env perl', 'shebang rendered as comment';
 
     # load "Logs & Assets" tab contents directly because accessing the tab within the whole page in a straight forward
     # way lead to unstability (see poo#94060)
@@ -756,7 +756,7 @@ subtest 'logfile search mode' => sub {
     is $driver->find_element_by_id('filter-log-file')->get_value, 'kate', 'search query restored from URL';
     wait_until(sub { $driver->find_element('#filter-info')->get_text =~ qr{Highlighting 3 / 1296 lines} },
         'Highlighting search result info for substring');
-    is scalar @{$driver->find_elements('.line-search-match')}, 3, 'all matching lines highlighted';
+    is scalar $driver->find_elements('.line-search-match')->@*, 3, 'all matching lines highlighted';
     like $driver->find_element('.embedded-logfile')->get_text, qr{/usr/bin/qemu-kvm},
       'non-matching lines are still shown in search mode';
     wait_until(
@@ -778,7 +778,7 @@ subtest 'logfile search mode' => sub {
     $driver->find_element_by_id('logfile-mode-filter')->click;
     wait_until(sub { $driver->find_element('#filter-info')->get_text =~ qr{Showing 3 / 1296 lines} },
         'Showing filter result info after switching to filter mode');
-    is scalar @{$driver->find_elements('.line-search-match')}, 0, 'no lines highlighted in filter mode';
+    is scalar $driver->find_elements('.line-search-match')->@*, 0, 'no lines highlighted in filter mode';
     unlike $driver->find_element('.embedded-logfile')->get_text, qr{/usr/bin/qemu-kvm},
       'non-matching lines hidden in filter mode';
     $url = Mojo::URL->new($driver->execute_script('return document.location.toString()'));
@@ -788,7 +788,7 @@ subtest 'logfile search mode' => sub {
     $driver->find_element_by_id('logfile-mode-search')->click;
     wait_until(sub { $driver->find_element('#filter-info')->get_text =~ qr{Highlighting 3 / 1296 lines} },
         'Highlighting search result info after switching back to search mode');
-    is scalar @{$driver->find_elements('.line-search-match')}, 3, 'matching lines highlighted again';
+    is scalar $driver->find_elements('.line-search-match')->@*, 3, 'matching lines highlighted again';
     like $driver->find_element('.embedded-logfile')->get_text, qr{/usr/bin/qemu-kvm},
       'non-matching lines shown again in search mode';
 
@@ -796,7 +796,7 @@ subtest 'logfile search mode' => sub {
     $driver->find_element('#filter-log-file')->send_keys('ALARM');
     wait_until(sub { $driver->find_element('#filter-info')->get_text =~ qr{Highlighting 1 / 1296 lines} },
         'Highlighting search result info after typing a new query');
-    is scalar @{$driver->find_elements('.line-search-match')}, 1, 'only the new matching line highlighted';
+    is scalar $driver->find_elements('.line-search-match')->@*, 1, 'only the new matching line highlighted';
     wait_until(
         sub {
             return $driver->execute_script(<<~'EOM');
@@ -911,7 +911,7 @@ subtest 'GRU dependency shown in infopanel' => sub {
           'The infobox is properly formatted';
 
         my $links = $driver->find_elements('#info_box a[href*="/minion/jobs"]');
-        is scalar(@{$links}), 0, 'Expect 0 link to minion jobs as guest';
+        is scalar($links->@*), 0, 'Expect 0 link to minion jobs as guest';
     };
 };
 
@@ -921,7 +921,7 @@ subtest 'dependency graph is rendered' => sub {
     wait_for_ajax(msg => 'job with dependencies loaded');
     $driver->find_element_by_id('nav-item-for-dependencies')->click;
     wait_for_element(selector => '#dependencygraph g.node', desc => 'dependency graph nodes rendered');
-    cmp_ok scalar @{$driver->find_elements('#dependencygraph g.node', 'css')}, '>=', 2,
+    cmp_ok scalar $driver->find_elements('#dependencygraph g.node', 'css')->@*, '>=', 2,
       'both jobs shown in the dependency graph';
     ok javascript_console_has_no_warnings_or_errors, 'no JavaScript problems on the dependencies tab';
 };
@@ -1143,7 +1143,7 @@ subtest 'test module flags are displayed correctly' => sub {
     $driver->get('/tests/99764');
     wait_for_ajax(msg => 'details tab for job 99764 loaded');
     my $flags = $driver->find_elements(q{//div[@class='flags']/i[(starts-with(@class, 'flag fa-solid fa-'))]}, 'xpath');
-    is scalar(@{$flags}), 4, 'Expect 4 flags in the job 99764';
+    is scalar($flags->@*), 4, 'Expect 4 flags in the job 99764';
 
     my $flag = $driver->find_element(q{//div[@class='flags']/i[@class='flag fa-solid fa-minus']}, 'xpath');
     ok $flag, 'Ignore failure flag is displayed for test modules which are not important, neither fatal';

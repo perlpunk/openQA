@@ -211,7 +211,7 @@ sub register ($self, $app, $config) {
             my $text = "$res $key";
             my $link_or_text = $url
               ? sub {
-                $url->query(@{$progress_bar_query_by_key{$key} // [result => $key]});
+                $url->query($progress_bar_query_by_key{$key} // [result => $key]->@*);
                 $c->tag('a', href => $url->query($params->{query_params}), $text);
               }
               : $text;
@@ -450,7 +450,7 @@ sub _compose_job_overview_search_args ($c) {
     # add simple query params to search args
     for my $arg (qw(distri version flavor test)) {
         next unless $v->is_valid($arg);
-        my @params = @{$v->every_param($arg) // []};
+        my @params = $v->every_param($arg) // []->@*;
         $search_args{$arg} = @params == 1 ? $params[0] : {-in => \@params} if @params;
     }
 
@@ -474,8 +474,8 @@ sub _compose_job_overview_search_args ($c) {
     my $schema = $c->schema;
     my @groups;
     if ($v->is_valid('groupid') || $v->is_valid('group')) {
-        my @group_id_search = map { {id => $_} } @{$v->every_param('groupid')};
-        my @group_name_search = map { {name => $_} } @{$v->every_param('group')};
+        my @group_id_search = map { {id => $_} } $v->every_param('groupid')->@*;
+        my @group_name_search = map { {name => $_} } $v->every_param('group')->@*;
         my @search_terms = (@group_id_search, @group_name_search);
         @groups = $schema->resultset('JobGroups')->search(\@search_terms)->all;
         if (!@groups) {
@@ -562,11 +562,11 @@ sub _determine_job_overview_build ($c, $search_args, $groups) {
 }
 
 sub _every_non_empty_param ($c, $param_key) {
-    [map { split /,/ } @{$c->every_param($param_key)}]
+    [map { split /,/ } $c->every_param($param_key)->@*]
 }
 
 sub _every_key_value_param ($c, $param_key) {
-    return {map { split /=/, $_, 2 } @{$c->validation->every_param($param_key)}};
+    return {map { split /=/, $_, 2 } $c->validation->every_param($param_key)->@*};
 }
 
 sub _compute_overview_filtering_params ($c) {
@@ -577,7 +577,7 @@ sub _compute_overview_filtering_params ($c) {
 
     # expansion of meta-values
     my $expand = sub ($params, $meta) {
-        [map { $meta->{$_} ? @{$meta->{$_}} : $_ } @$params]
+        [map { $meta->{$_} ? $meta->{$_}->@* : $_ } @$params]
     };
     $states = $expand->($states, META_MAPPING->{state});
     $results = $expand->($results, META_MAPPING->{result});
@@ -667,7 +667,7 @@ sub _find_job_or_render_not_found ($c, $job_id, $query_settings = {}) {
 sub _validation_error ($c, $args = {}) {
     my $format = $args->{format} // 'text';
     my @errors;
-    for my $parameter (@{$c->validation->failed}) {
+    for my $parameter ($c->validation->failed->@*) {
         push @errors, exists($c->validation->input->{$parameter}) ? "$parameter invalid" : "$parameter missing";
     }
     my $error = 'Erroneous parameters (' . join(', ', @errors) . ')';

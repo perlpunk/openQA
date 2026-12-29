@@ -174,8 +174,8 @@ Started:  <%= $job->{t_started}  // 'Never' %>
 Finished: <%= $job->{t_finished} // 'Never' %>
 
 Test Results:
-% if (@{$job->{testresults}}) {
-  % for my $result (@{$job->{testresults}}) {
+% if ($job->{testresults}->@*) {
+  % for my $result ($job->{testresults}->@*) {
   - <%= $result->{name} %>: <%= $result->{result} %>
   % }
 % }
@@ -184,13 +184,13 @@ Test Results:
 % }
 
 Test Settings:
-% for my $setting (sort keys %{$job->{settings}}) {
+% for my $setting (sort keys $job->{settings}->%*) {
   - <%= $setting %>: <%= $job->{settings}{$setting} %>
 % }
 
 Available Logs:
-% if (@{$job->{logs}}) {
-  % for my $log (@{$job->{logs}}) {
+% if ($job->{logs}->@*) {
+  % for my $log ($job->{logs}->@*) {
   - <%= $log %>
   % }
 % }

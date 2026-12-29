@@ -105,7 +105,7 @@ sub list ($self) {
 
     my $table = $self->stash('table');
     my %search;
-    for my $key (@{$TABLES{$table}->{keys}}) {
+    for my $key ($TABLES{$table}->{keys}->@*) {
         my $have = 1;
         for my $par (@$key) {
             $have &&= $self->param($par);
@@ -148,7 +148,7 @@ sub list ($self) {
                             map {
                                 my $val = $row->get_column($_);
                                 $val ? ($_ => $val) : ()
-                            } @{$TABLES{$table}->{cols}}
+                            } $TABLES{$table}->{cols}->@*
                         ),
                         settings => [map { {key => $_->key, value => $_->value} } @settings]);
                     \%hash;
@@ -172,7 +172,7 @@ OpenQA::WebAPI::Controller::API::V1::Table package documentation.
 
 sub create ($self) {
     my $table = $self->param('table');
-    my %entry = %{$TABLES{$table}->{defaults}};
+    my %entry = $TABLES{$table}->{defaults}->%*;
 
     my ($error_message, $settings, $keys) = $self->_prepare_settings($table, \%entry);
     return $self->render(json => {error => $error_message}, status => HTTP_BAD_REQUEST) if defined $error_message;
@@ -336,7 +336,7 @@ sub _prepare_settings ($self, $table, $entry) {
             $hp = decode_json($self->req->body);
         }
         catch ($e) { return $e }
-        for my $k (keys %{$hp}) {
+        for my $k (keys $hp->%*) {
             # populate json hash entries as params
             $self->param($k, $hp->{$k});
         }
@@ -347,7 +347,7 @@ sub _prepare_settings ($self, $table, $entry) {
         return 'Invalid request Content-Type ' . $self->req->headers->content_type . '. Expecting application/json.';
     }
 
-    for my $par (@{$TABLES{$table}->{required}}) {
+    for my $par ($TABLES{$table}->{required}->@*) {
         $validation->required($par);
         if (!defined $validation->param($par)) {
             next;
@@ -356,7 +356,7 @@ sub _prepare_settings ($self, $table, $entry) {
     }
 
     if ($validation->has_error) {
-        return 'Missing parameter: ' . join ', ', @{$validation->failed};
+        return 'Missing parameter: ' . join ', ', $validation->failed->@*;
     }
 
     $entry->{description} = $self->param('description');

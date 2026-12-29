@@ -109,7 +109,7 @@ sub verify_parent_skip_ok_button (%args) {
 subtest 'restart job from info panel in test results' => sub {
     subtest 'parent job shows options for advanced restart' => sub {
         $driver->get_ok('/tests/99900', 'go to job 99900');
-        is @{$driver->find_elements('//a[contains(@class, "restart")]', 'xpath')}, 5, 'multiple restart actions found';
+        is $driver->find_elements('//a[contains(@class, "restart")]', 'xpath')->@*, 5, 'multiple restart actions found';
         my $restart_now = $driver->find_element('#restart-result-now');
         $restart_now->attribute_like('href', qr/prio=-1/, 'restart now URL sets prio');
         $restart_now->attribute_like('href', qr/preserve_higher_prio=1/, 'restart now preserves higher prio');
@@ -136,7 +136,7 @@ subtest 'restart job from info panel in test results' => sub {
     };
     subtest 'assets missing; there is no parent' => sub {
         is $driver->get('/tests/99939'), 1, 'go to job 99939';
-        is @{$driver->find_elements('//a[contains(@id, "restart")]', 'xpath')}, 2,
+        is $driver->find_elements('//a[contains(@id, "restart")]', 'xpath')->@*, 2,
           'restart and restart-now actions found';
         $driver->find_element('#restart-result')->click();
         wait_for_ajax(msg => 'fail to start job with missing asset and no parent');

@@ -65,7 +65,7 @@ sub index ($self, $obs_project = undef, $folders = undef) {
         my $running_jobs = $self->app->minion->backend->list_jobs(0, undef,
             {tasks => ['obs_rsync_run'], states => ['active', 'inactive']});
 
-        for my $job (@{$running_jobs->{jobs}}) {
+        for my $job ($running_jobs->{jobs}->@*) {
             my $args = $job->{args};
             $args = $args->[0] if (ref $args eq 'ARRAY' && scalar(@$args) == 1);
 

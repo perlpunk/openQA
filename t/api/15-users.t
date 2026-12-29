@@ -253,11 +253,11 @@ subtest 'test list_api_keys' => sub {
 };
 
 subtest 'test delete_api_key' => sub {
-    my $count_before = scalar @{$res->{keys}};
+    my $count_before = scalar $res->{keys}->@*;
     $t->delete_ok("/api/v1/users/me/api_keys/$key1")->status_is(200, 'delete api key');
     $res = $t->get_ok('/api/v1/users/me/api_keys')->status_is(200)->tx->res->json;
-    is scalar @{$res->{keys}}, $count_before - 1, 'one key less';
-    ok !((grep { $_->{key} eq $key1 } @{$res->{keys}})), "key $key1 no longer in list";
+    is scalar $res->{keys}->@*, $count_before - 1, 'one key less';
+    ok !((grep { $_->{key} eq $key1 } $res->{keys}->@*)), "key $key1 no longer in list";
 
     $t->delete_ok('/api/v1/users/me/api_keys/NONEXISTENT')->status_is(404, 'delete nonexistent key');
 };

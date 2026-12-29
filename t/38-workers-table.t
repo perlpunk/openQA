@@ -200,7 +200,7 @@ subtest 'worker reservation model' => sub {
             'an invalid specific class tag'
         ],
     );
-    throws_ok { $worker->reserve(@{$_->[0]}) } $_->[1], "refuse reservation with $_->[2]" for @rejected;
+    throws_ok { $worker->reserve($_->[0]->@*) } $_->[1], "refuse reservation with $_->[2]" for @rejected;
     ok !$worker->is_reserved, 'worker is not reserved after all rejected attempts';
     is $worker->reservation, undef, 'unreserved worker reports no reservation';
 
@@ -211,7 +211,7 @@ subtest 'worker reservation model' => sub {
     is $worker->reservation->{comment}, 'operator reservation', 'reservation comment matches what was passed';
     like $worker->reservation->{t_created}, qr/^\d{4}(-\d\d){2}T(\d\d:){2}\d\dZ$/, 'reserved at ISO 8601 timestamp';
     is $workers->stats->{reserved_workers}, 1, 'statistics count exactly one reserved worker';
-    is_deeply [keys %{$workers->active_reservations}], [$worker->id], 'bulk lookup reports the reserved worker';
+    is_deeply [keys $workers->active_reservations->%*], [$worker->id], 'bulk lookup reports the reserved worker';
     ok !exists $worker->info->{properties}->{RESERVED_BY_ID}, 'raw reservation properties are not exposed via info';
 
     my @precedence = (['running', job_id => 99937], ['broken', error => 'some error'], ['dead', t_seen => undef]);
@@ -306,7 +306,7 @@ subtest 'worker reservation class matching' => sub {
         }
 
         my $reservation = $workers->active_reservations->{$worker->id};
-        for my $req (@{$case->{requests}}) {
+        for my $req ($case->{requests}->@*) {
             my $needed = $req->{needed};
             my $result = $worker->accepts_classes($needed, $reservation ? $reservation->{worker_class} : undef);
             is !!$result, !!$req->{expected},

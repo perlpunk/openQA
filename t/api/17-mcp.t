@@ -47,7 +47,7 @@ subtest 'Start session' => sub {
 
 subtest 'List tools' => sub {
     my $result = $client->list_tools;
-    is scalar @{$result->{tools}}, 3, 'three tools available';
+    is scalar $result->{tools}->@*, 3, 'three tools available';
     is $result->{tools}[0]{name}, 'openqa_get_info', 'right tool name';
     is $result->{tools}[1]{name}, 'openqa_get_job_info', 'right tool name';
     is $result->{tools}[2]{name}, 'openqa_get_log_file', 'right tool name';

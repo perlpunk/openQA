@@ -114,7 +114,7 @@ sub clone_job_get_job ($jobid, $url_handler, $options) {
     $url->query->merge(check_assets => 1) unless $options->{'ignore-missing-assets'};
     my $job = _get_with_retry($url_handler, $url, $jobid, 'job', $options)->{job};
 
-    if (my @redacted = grep { ($job->{settings}->{$_} // '') eq '[redacted]' } keys %{$job->{settings}}) {
+    if (my @redacted = grep { ($job->{settings}->{$_} // '') eq '[redacted]' } keys $job->{settings}->%*) {
         warn "Job $jobid has redacted secrets: " . join(', ', sort @redacted) . "\n";
         warn "These clone as '[redacted]'. Use operator credentials for actual secrets.\n";
     }
@@ -131,7 +131,7 @@ sub _job_setting_is ($job, $key, $expected_value) {
 
 sub _get_chained_parents ($job, $url_handler, $options, $parents = [], $parent_ids = {}) {
     next if $parent_ids->{$job->{id}}++;
-    my @direct_parents = map { clone_job_get_job($_, $url_handler, $options) } @{$job->{parents}->{Chained}};
+    my @direct_parents = map { clone_job_get_job($_, $url_handler, $options) } $job->{parents}->{Chained}->@*;
     push @$parents, @direct_parents;
     _get_chained_parents($_, $url_handler, $options, $parents, $parent_ids) for @direct_parents;
     return $parents;
@@ -190,13 +190,13 @@ sub _url_from_cmd ($command, @args) {    # use open (and not qx) to avoid splitt
 }
 
 sub _args_for_header ($headers, $name) {
-    return (map { ('-H', "$name: $_") } @{$headers->every_header($name)});
+    return (map { ('-H', "$name: $_") } $headers->every_header($name)->@*);
 }
 
 sub _auth_args ($from, $secrets) {
     my $headers = Mojo::Headers->new;
     OpenQA::UserAgent::add_auth_headers($headers, $from, @$secrets) if $secrets;
-    return [map { _args_for_header $headers, $_ } @{$headers->names}];
+    return [map { _args_for_header $headers, $_ } $headers->names->@*];
 }
 
 sub _resolve_redirection ($from, $curl_args, $secrets) {
@@ -216,9 +216,9 @@ sub clone_job_download_assets ($jobid, $job, $url_handler, $options, $settings =
     my $referenced_assets = _referenced_assets($settings);
     _check_for_missing_assets($job, $parents, $options, $referenced_assets);
     my $remote_url = $url_handler->{remote_url};
-    for my $type (keys %{$job->{assets}}) {
+    for my $type (keys $job->{assets}->%*) {
         next if $type eq 'repo';    # we can't download repos
-        for my $file (@{$job->{assets}->{$type}}) {
+        for my $file ($job->{assets}->{$type}->@*) {
             # skip assets whose setting was overridden or cleared for the new job
             next unless $referenced_assets->{$file};
 
@@ -398,7 +398,7 @@ sub clone_job ($jobid, $url_handler, $options, $post_params = {}, $jobs = {}, $d
 
     my $job = $jobs->{$jobid} = clone_job_get_job($jobid, $url_handler, $options);
 
-    my $settings = $post_params->{$jobid} = {%{$job->{settings}}};
+    my $settings = $post_params->{$jobid} = {$job->{settings}->%*};
     _add_versioning_settings($settings, $job->{vars}) if $options->{reproduce};
     my $clone_children = $options->{'clone-children'};
     my $max_depth = $options->{'max-depth'} // 1;

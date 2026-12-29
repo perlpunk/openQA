@@ -71,7 +71,7 @@ sub edit ($self) {
     ) unless ($running_module);
 
     my $details = $running_module->results->{details};
-    my $stepid = scalar @{$details};
+    my $stepid = scalar $details->@*;
     return $self->render_specific_not_found(
         $page_name,
 'The results for the currently running module have not been uploaded yet so opening the needle editor is not possible. Likely the upload is still in progress so reloading the page might help.',

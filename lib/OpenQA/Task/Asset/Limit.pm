@@ -23,8 +23,8 @@ sub _remove_if ($db, $asset, $reason = undef) {
 
     if (!$reason) {
         my $asset_name = $asset->{name};
-        my $groups = join ', ', keys %{$asset->{groups}};
-        my $parents = join ', ', keys %{$asset->{parents}};
+        my $groups = join ', ', keys $asset->{groups}->%*;
+        my $parents = join ', ', keys $asset->{parents}->%*;
         $parents = " within parent job groups $parents" if $parents;
         $reason = "Removing asset $asset_name (belonging to job groups: ${groups}${parents})";
     }
@@ -72,7 +72,7 @@ sub _limit ($app, $job) {
 
         # first remove grouped assets
         for my $asset (@$assets) {
-            if (keys %{$asset->{groups}} && !$asset->{picked_into}) {
+            if (keys $asset->{groups}->%* && !$asset->{picked_into}) {
                 _remove_if($schema, $asset);
             }
         }
@@ -90,7 +90,7 @@ sub _limit ($app, $job) {
             my ($max_job, $max_job_before) = ($asset->{max_job}, $asset->{last_job});
             $update_sth->execute($max_job && $max_job >= 0 ? $max_job : undef, $asset->{id})
               if !$max_job_before || $max_job != $max_job_before;
-            next if $asset->{fixed} || scalar(keys %{$asset->{groups}}) > 0;
+            next if $asset->{fixed} || scalar(keys $asset->{groups}->%*) > 0;
 
             my $asset_name = $asset->{name};
             my $limit_in_days = $untracked_assets_storage_duration;

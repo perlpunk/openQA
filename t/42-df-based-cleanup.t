@@ -1009,7 +1009,7 @@ subtest 'expired results only searched for jobs still holding results' => sub {
         {desc => 'result size unknown', result_size => undef},
         {desc => 'results already deleted', result_size => 0},
       );
-    my @expired = sort { $a <=> $b } map { $_->id } @{$group->find_jobs_with_expired_results};
+    my @expired = sort { $a <=> $b } map { $_->id } $group->find_jobs_with_expired_results->@*;
     my @expected = sort { $a <=> $b } @job_id_by_desc{'results present', 'result size unknown'};
     is_deeply \@expired, \@expected, 'only jobs with results or unknown result size returned'
       or always_explain \@expired;

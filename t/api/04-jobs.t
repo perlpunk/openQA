@@ -246,9 +246,9 @@ subtest 'server-side limit with pagination' => sub {
 
 subtest 'multiple ids' => sub {
     $t->get_ok('/api/v1/jobs?ids=99981,99963,99926');
-    is scalar(@{$t->tx->res->json->{jobs}}), 3;
+    is scalar($t->tx->res->json->{jobs}->@*), 3;
     $t->get_ok('/api/v1/jobs?ids=99981&ids=99963&ids=99926');
-    is scalar(@{$t->tx->res->json->{jobs}}), 3;
+    is scalar($t->tx->res->json->{jobs}->@*), 3;
 };
 
 subtest 'validation of IDs' => sub {
@@ -420,7 +420,7 @@ subtest 'restart jobs (forced)' => sub {
     );
 
     $t->get_ok('/api/v1/jobs');
-    my @new_jobs = @{$t->tx->res->json->{jobs}};
+    my @new_jobs = $t->tx->res->json->{jobs}->@*;
     my %new_jobs = map { $_->{id} => $_ } @new_jobs;
     is $new_jobs{99981}->{state}, CANCELLED, 'running job has been cancelled';
     is $new_jobs{99927}->{state}, SCHEDULED, 'scheduled job is still scheduled';
@@ -432,7 +432,7 @@ subtest 'restart jobs (forced)' => sub {
     }
 
     $t->get_ok('/api/v1/jobs' => form => {scope => 'current'});
-    is scalar(@{$t->tx->res->json->{jobs}}), 15, 'job count stay the same';
+    is scalar($t->tx->res->json->{jobs}->@*), 15, 'job count stay the same';
 };
 
 $schema->txn_rollback;
@@ -444,13 +444,13 @@ subtest 'restart jobs with commenting' => sub {
     $t->post_ok('/api/v1/jobs/restart?comment=label%3Aforce_result%3Afoo%3Abar', @args)->status_is(200);
     my $res = $t->tx->res->json;
     is_deeply $res->{result}, [], 'no jobs restarted when commenting fails' or always_explain $res->{result};
-    like join("\n", @{$res->{errors}}), qr/Invalid result 'foo' for force_result/, 'error about comment creation';
+    like join("\n", $res->{errors}->@*), qr/Invalid result 'foo' for force_result/, 'error about comment creation';
 
     $t->post_ok('/api/v1/jobs/restart?comment=via restart', @args)->status_is(200);
     $res = $t->tx->res->json;
     my @unexpected_jobs = (99939, 99945);
     my @expected_jobs = (99946, 99963, 99981);
-    my @restarted_jobs = sort map { keys %$_ } @{$res->{result}};
+    my @restarted_jobs = sort map { keys %$_ } $res->{result}->@*;
     is_deeply \@restarted_jobs, \@expected_jobs, 'expected set of jobs has been restarted' or always_explain $res;
     is _count_restart_comments($_), 0, "job $_ was not restarted and thus also not commented on" for @unexpected_jobs;
     is _count_restart_comments($_), 1, "job $_ was commented on" for @expected_jobs;
@@ -458,7 +458,7 @@ subtest 'restart jobs with commenting' => sub {
     my $restart_event = OpenQA::Test::Case::find_most_recent_event($schema, 'job_restart');
     my $comment_create_event = OpenQA::Test::Case::find_most_recent_event($schema, 'comment_create');
     is $restart_event->{comment}, 'via restart', 'restart event contains comment text';
-    is $comment_create_event->{job_id}, [keys %{$res->{result}->[-1]}]->[0], 'comment event contains job ID';
+    is $comment_create_event->{job_id}, [keys $res->{result}->[-1]->%*]->[0], 'comment event contains job ID';
 };
 
 subtest 'restart single job passing settings' => sub {
@@ -820,7 +820,7 @@ subtest 'filter by state and result' => sub {
         $query->query(state => $state);
         $t->get_ok($query->path_query)->status_is(200);
         my $res = $t->tx->res->json;
-        for my $job (@{$res->{jobs}}) {
+        for my $job ($res->{jobs}->@*) {
             is $job->{state}, $state, "Job state is $state";
         }
     }
@@ -829,7 +829,7 @@ subtest 'filter by state and result' => sub {
         $query->query(result => $result);
         $t->get_ok($query->path_query)->status_is(200);
         my $res = $t->tx->res->json;
-        for my $job (@{$res->{jobs}}) {
+        for my $job ($res->{jobs}->@*) {
             is $job->{result}, $result, "Job result is $result";
         }
     }
@@ -839,7 +839,7 @@ subtest 'filter by state and result' => sub {
         $t->get_ok($query->path_query)->status_is(200);
         my $res = $t->tx->res->json;
         my $cond = $result =~ s/,/|/r;
-        for my $job (@{$res->{jobs}}) {
+        for my $job ($res->{jobs}->@*) {
             like $job->{result}, qr/$cond/, "Job result is $cond";
         }
     }
@@ -847,12 +847,12 @@ subtest 'filter by state and result' => sub {
     $query->query(result => 'nonexistant_result');
     $t->get_ok($query->path_query)->status_is(200);
     my $res = $t->tx->res->json;
-    ok !@{$res->{jobs}}, 'no result for non-existent result';
+    ok !$res->{jobs}->@*, 'no result for non-existent result';
 
     $query->query(state => 'nonexistant_state');
     $t->get_ok($query->path_query)->status_is(200);
     $res = $t->tx->res->json;
-    ok !@{$res->{jobs}}, 'no result for non-existent state';
+    ok !$res->{jobs}->@*, 'no result for non-existent state';
 };
 
 subtest 'update job status' => sub {
@@ -1010,7 +1010,7 @@ subtest 'cancel job' => sub {
 # helper to find a build in the JSON results
 sub find_build ($results, $build_id) {
 
-    for my $build_res (@{$results->{build_results}}) {
+    for my $build_res ($results->{build_results}->@*) {
         log_debug('key: ' . $build_res->{key});
         if ($build_res->{key} eq $build_id) {
             return $build_res;
@@ -1055,8 +1055,8 @@ subtest 'json representation of group overview (actually not part of the API)' =
 
 $t->get_ok('/dashboard_build_results.json?limit_builds=10')->status_is(200);
 my $ret = $t->tx->res->json;
-is @{$ret->{results}}, 2;
-my $g1 = (shift @{$ret->{results}});
+is $ret->{results}->@*, 2;
+my $g1 = (shift $ret->{results}->@*);
 is $g1->{group}->{name}, 'opensuse', 'First group is opensuse';
 my $b1 = find_build($g1, '13.1-0092');
 delete $b1->{date};
@@ -1490,8 +1490,8 @@ subtest 'posting multiple jobs at once' => sub {
         # ensure the dependencies are always sorted in the same way
         my $deps = $created_cluster->{$job_id};
         delete $deps->{is_parent_or_initial_job};
-        $deps->{parallel_parents} = [sort @{$deps->{parallel_parents}}];
-        $deps->{chained_children} = [sort @{$deps->{chained_children}}];
+        $deps->{parallel_parents} = [sort $deps->{parallel_parents}->@*];
+        $deps->{chained_children} = [sort $deps->{chained_children}->@*];
     }
     is_deeply $created_cluster, \%expected_cluster, 'expected cluster created' or always_explain $created_cluster;
     is $follow_up_job_1->blocked_by_id, $root_job_id, 'blocked by computed (0)';
@@ -1637,7 +1637,7 @@ subtest 'job details filters' => sub {
     my $failed = $details->('/api/v1/jobs/99937/details?result=failed');
     is_deeply [sort map { $_->{name} } @$failed], [qw(kate shutdown zypper_up)], 'only failed modules returned';
     my ($shutdown) = grep { $_->{name} eq 'shutdown' } @$failed;
-    is scalar @{$shutdown->{details}}, 3, 'all steps of a failed module retained';
+    is scalar $shutdown->{details}->@*, 3, 'all steps of a failed module retained';
 
     my $combined = $details->('/api/v1/jobs/99937/details?modules=kate,shutdown&result=passed');
     is_deeply $combined, [], 'module names and result filter combined';
@@ -1649,7 +1649,7 @@ subtest 'job details filters' => sub {
     my $closest = $details->('/api/v1/jobs/99937/details?modules=kate&needles=closest');
     my $candidates = $closest->[0]{details}[0]{needles};
     is scalar @$candidates, 1, 'candidate list limited to the closest ones';
-    is_deeply [sort keys %{$candidates->[0]}], [qw(avg_similarity error name)], 'only summary fields kept';
+    is_deeply [sort keys $candidates->[0]->%*], [qw(avg_similarity error name)], 'only summary fields kept';
     is $candidates->[0]{avg_similarity}, 34, 'average similarity derived from error, as in the step view';
 
     $t->get_ok('/api/v1/jobs/99937/details?needles=bogus')->status_is(400);
@@ -1675,7 +1675,7 @@ subtest 'job details module counts' => sub {
     is $counts->{softfailed}, 0, 'softfailed module count';
     ok exists $counts->{$_}, "module count key for $_" for MODULE_RESULTS;
     is $counts->{passed} + $counts->{failed} + $counts->{softfailed} + $counts->{skipped},
-      scalar @{$default->{testresults}}, 'counts add up to the modules of the job';
+      scalar $default->{testresults}->@*, 'counts add up to the modules of the job';
 
     my $filtered = $job->('/api/v1/jobs/99937/details?modules=kate');
     is_deeply $filtered->{module_counts}, $counts, 'counts describe the whole job when filtering';
@@ -1783,17 +1783,17 @@ subtest 'filter by worker_class' => sub {
     $query->query(worker_class => ':MiB:');
     $t->get_ok($query->path_query)->status_is(200);
     my $res = $t->tx->res->json;
-    ok !@{$res->{jobs}}, 'Worker class does not exist';
+    ok !$res->{jobs}->@*, 'Worker class does not exist';
 
     $query->query(worker_class => '::');
     $t->get_ok($query->path_query)->status_is(200);
     $res = $t->tx->res->json;
-    ok !@{$res->{jobs}}, 'Wrong worker class provides zero results';
+    ok !$res->{jobs}->@*, 'Wrong worker class provides zero results';
 
     $query->query(worker_class => ':UFP:');
     $t->get_ok($query->path_query)->status_is(200);
     $res = $t->tx->res->json;
-    is @{$res->{jobs}}, 1, 'Known worker class group exists, and returns one job';
+    is $res->{jobs}->@*, 1, 'Known worker class group exists, and returns one job';
 
     $t->json_is('/jobs/0/settings/WORKER_CLASS' => ':UFP:NCC1701F', 'Correct worker class');
 };
@@ -1802,7 +1802,7 @@ sub junit_ok ($parser, $jobid, $basedir, $result_files) {
 
     ok -e path($basedir, $_), "$_ written" for @$result_files;
 
-    for my $result (@{$parser->results}) {
+    for my $result ($parser->results->@*) {
         my $testname = $result->test->name;
         subtest "Parsed results for $testname" => sub {
             my $db_module = $jobs->find($jobid)->modules->find({name => $testname});
@@ -1832,16 +1832,16 @@ sub junit_ok ($parser, $jobid, $basedir, $result_files) {
                 category => $result->test->category,
                 result => $jobresult,
             };
-            for my $step (@{$got_details->{results}->{details}}) {
+            for my $step ($got_details->{results}->{details}->@*) {
                 next unless $step->{text};
                 ok delete $step->{text_data}, 'text data loaded';
             }
             is_deeply $got_details, $expected_details, 'Module details match';
-            ok -e path($basedir, $_->{text}), 'Path exists' for @{$db_module->results->{details}};
+            ok -e path($basedir, $_->{text}), 'Path exists' for $db_module->results->{details}->@*;
         };
     }
 
-    for my $output (@{$parser->outputs}) {
+    for my $output ($parser->outputs->@*) {
         is path($basedir, $output->file)->slurp, $output->content, $output->file . ' written';
     }
 }
@@ -1989,14 +1989,14 @@ subtest 'show job modules execution time' => sub {
         installer_timezone => '34s'
     );
     $t->get_ok('/api/v1/jobs/99937/details');
-    my @testresults = sort { $a->{name} cmp $b->{name} } @{$t->tx->res->json->{job}->{testresults}};
+    my @testresults = sort { $a->{name} cmp $b->{name} } $t->tx->res->json->{job}->{testresults}->@*;
     my %execution_times = map { $_->{name} => $_->{execution_time} } @testresults;
     for my $module_name (keys %modules_execution_time) {
         is $execution_times{$module_name},
           $modules_execution_time{$module_name},
           $module_name . ' execution time showed correctly';
     }
-    is scalar(@{$testresults[0]->{details}}), 2, 'the old format json file parsed correctly';
+    is scalar($testresults[0]->{details}->@*), 2, 'the old format json file parsed correctly';
     is $testresults[0]->{execution_time}, undef, 'the old format json file does not include execution_time';
 };
 
@@ -2122,7 +2122,7 @@ subtest 'handle FOO_URL' => sub {
     foreach my $gru_dep ($schema->resultset('GruDependencies')->search({job_id => $job_id})) {
         my $gru_task = $gru_dep->gru_task;
         is $gru_task->taskname, 'download_asset', 'the download asset was created';
-        my @gru_args = @{$gru_task->args};
+        my @gru_args = $gru_task->args->@*;
         $gru_task_values{shift @gru_args} = \@gru_args;
     }
     is_deeply \%gru_task_values,
@@ -2154,7 +2154,7 @@ subtest 'handle git_clone with CASEDIR' => sub {
     my $gru_dep = $schema->resultset('GruDependencies')->find({job_id => $job_id});
     my $gru_task = $gru_dep->gru_task;
     is $gru_task->taskname, 'git_clone', 'the git clone job was created';
-    my @gru_args = @{$gru_task->args};
+    my @gru_args = $gru_task->args->@*;
     my $gru_task_values = shift @gru_args;
     is_deeply $gru_task_values,
       {

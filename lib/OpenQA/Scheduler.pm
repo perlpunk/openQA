@@ -39,7 +39,7 @@ sub startup ($self) {
     $self->config->{no_localhost_auth} ||= 1;
 
     # Some plugins are shared between openQA micro services
-    push @{$self->plugins->namespaces}, 'OpenQA::Shared::Plugin';
+    push $self->plugins->namespaces->@*, 'OpenQA::Shared::Plugin';
     $self->plugin('SharedHelpers');
 
     my $offset = OpenQA::Scheduler::Model::Jobs::STARVATION_PROTECTION_PRIORITY_OFFSET;
@@ -93,7 +93,7 @@ sub setup ($self) {
     setup_log($self);
 
     # load Gru plugin to be able to enqueue finalize jobs when marking a job as incomplete
-    push @{$self->plugins->namespaces}, 'OpenQA::Shared::Plugin';
+    push $self->plugins->namespaces->@*, 'OpenQA::Shared::Plugin';
     $self->plugin('Gru');
 
     # check for stale jobs and orphaned Gru tasks every 2 minutes

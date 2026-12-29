@@ -31,7 +31,7 @@ sub register ($self, $app, $config) {
                 my $formats = $params->every_param('format');
                 next unless @$formats;
                 $params->remove('format');
-                unless (@{$params->every_param('_format')}) {
+                unless ($params->every_param('_format')->@*) {
                     $params->append(_format => $_) for @$formats;
                 }
             }

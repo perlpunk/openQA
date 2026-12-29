@@ -21,7 +21,7 @@ sub _pick_next_slot_for_host_and_job ($self, $matching_worker_slots_for_host, $m
     push @$matching_worker_slots_for_host, $matching_worker;
     $self->{_visited_worker_slots_by_id}->{$matching_worker->id} = $job;
     $self->{_one_host_only} ||= $self->_is_one_host_only($matching_worker);
-    return undef if @$matching_worker_slots_for_host < @{$self->{_to_be_scheduled}};
+    return undef if @$matching_worker_slots_for_host < $self->{_to_be_scheduled}->@*;
     $self->{_picked_matching_worker_slots} = $matching_worker_slots_for_host;
 }
 
@@ -60,7 +60,7 @@ sub _id_or_skip ($self, $worker, $visited_worker_slots_by_id) {
 sub _pick_one_matching_slot_per_host ($self, $job) {
     my $visited_worker_slots_by_id = $self->{_visited_worker_slots_by_id};
     my %visited_worker_slots_by_host;
-    for my $matching_worker (@{$job->{matching_workers}}) {
+    for my $matching_worker ($job->{matching_workers}->@*) {
         next unless my $id = $self->_id_or_skip($matching_worker, $visited_worker_slots_by_id);
         my $host = $self->_worker_host($matching_worker);
         next if $visited_worker_slots_by_host{$host}++;    # skip to pick only one slot per host
@@ -82,7 +82,7 @@ sub _swap_slot_with_competitor_job ($self, $visited_worker_slots_by_host, $match
     my $visited_worker_slots_by_id = $self->{_visited_worker_slots_by_id};
     return 0 unless my $competitor_job = $visited_worker_slots_by_id->{$id};
     my $matching_worker_slots = $self->_matching_worker_slots_for_host($host);
-    for my $alternative_matching_worker (@{$competitor_job->{matching_workers}}) {
+    for my $alternative_matching_worker ($competitor_job->{matching_workers}->@*) {
         # check whether the competitor can use this slot alternatively
         next unless my $alternative_id = $self->_id_or_skip($alternative_matching_worker, $visited_worker_slots_by_id);
         # skip the competitor's current slot for this host
@@ -109,7 +109,7 @@ sub _pick_one_slot_per_host_for_each_job ($self, $jobs) {
         my $visited_worker_slots_by_host = $self->_pick_one_matching_slot_per_host($job);
 
         # go tough the list of matching workers again to re-visit hosts we could not pick a slot on
-        for my $matching_worker (@{$job->{matching_workers}}) {
+        for my $matching_worker ($job->{matching_workers}->@*) {
             # use the slot from the competitor job if we found an alternative for the competitor job
             last
               if $self->_swap_slot_with_competitor_job($visited_worker_slots_by_host, $matching_worker)
@@ -139,7 +139,7 @@ sub pick_slots_with_common_worker_host ($self) {
     #       "PARALLEL_ONE_HOST_ONLY" constraint. Therefore the presence of a single matching worker slot with the
     #       "PARALLEL_ONE_HOST_ONLY" flag could easily prevent any matching jobs with parallel dependencies from
     #       being scheduled at all. To avoid this situation, let's re-run the algorithm without those worker slots.
-    if (!@{$self->{_picked_matching_worker_slots}} && !$one_host_only_per_job_settings) {
+    if (!$self->{_picked_matching_worker_slots}->@* && !$one_host_only_per_job_settings) {
         $self->reset($to_be_scheduled);
         $self->{_any_host} = 'any';
         $self->_pick_one_slot_per_host_for_each_job($to_be_scheduled);

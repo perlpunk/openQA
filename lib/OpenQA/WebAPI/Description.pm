@@ -34,7 +34,7 @@ sub get_pod_from_controllers ($app, @args) {
     # Review all routes to get controllers, and from there get the .pm filename to parse for POD
     foreach my $api_rt (@args) {
         next if (ref($api_rt) ne 'Mojolicious::Routes::Route');
-        foreach my $rt (@{$api_rt->children}) {
+        foreach my $rt ($api_rt->children->@*) {
             next unless ($rt->to->{controller});
             my $filename = ucfirst($rt->to->{controller});
             if ($filename =~ /_/) {
@@ -76,7 +76,7 @@ sub set_api_desc ($api_description, $api_route) {
         return;
     }
 
-    foreach my $r (@{$api_route->children}) {
+    foreach my $r ($api_route->children->@*) {
         next unless ($r->to->{controller} and $r->to->{action});
         my $key = $r->to->{controller} . '#' . $r->to->{action};
         $api_description->{$r->name} = $methods_description{$key} if (defined $methods_description{$key});

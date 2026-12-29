@@ -72,10 +72,10 @@ sub _add_single_query ($query, $key, $search_terms) {
         event => 'event',
     );
     if (my $actual_key = $key_mapping{$key}) {
-        push @{$query->{$actual_key}}, ($actual_key => {-like => '%' . $search . '%'});
+        push $query->{$actual_key}->@*, ($actual_key => {-like => '%' . $search . '%'});
     }
     elsif ($key eq 'id') {
-        push @{$query->{$key}}, ('CAST(me.id AS text)' => {-like => '%' . $search . '%'});
+        push $query->{$key}->@*, ('CAST(me.id AS text)' => {-like => '%' . $search . '%'});
     }
     elsif ($key eq 'older' || $key eq 'newer') {
         if ($search eq 'today') {
@@ -90,7 +90,7 @@ sub _add_single_query ($query, $key, $search_terms) {
         }
         if (my $time = parsedate($search, PREFER_PAST => 1, DATE_REQUIRED => 1)) {
             my $time_conditions = ($query->{'me.t_created'} //= {-and => []});
-            push @{$time_conditions->{-and}},
+            push $time_conditions->{-and}->@*,
               {
                 'me.t_created' => {
                     ($key eq 'newer' ? '>=' : '<') => localtime($time)->ymd()}};

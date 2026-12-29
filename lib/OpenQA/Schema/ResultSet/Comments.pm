@@ -38,7 +38,7 @@ Creates a comment and emits the app's comment create event.
 
 sub create_with_event ($self, $comment_data, $event_data = {}) {
     my $comment = $self->create($comment_data);
-    OpenQA::App->singleton->emit_event(openqa_comment_create => {%{$comment->event_data}, %$event_data});
+    OpenQA::App->singleton->emit_event(openqa_comment_create => {$comment->event_data->%*, %$event_data});
     return $comment;
 }
 
@@ -78,7 +78,7 @@ Return a hashref of all bugs referenced by job comments.
 sub referenced_bugs ($self) {
 
     my $comments = $self->search({-not => {job_id => undef}});
-    my %bugrefs = map { $_ => 1 } map { @{$_->bugrefs} } $comments->all;
+    my %bugrefs = map { $_ => 1 } map { $_->bugrefs->@* } $comments->all;
     return \%bugrefs;
 }
 

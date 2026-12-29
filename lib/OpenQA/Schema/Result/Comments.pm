@@ -94,7 +94,7 @@ Returns whether C<$self> contains C<flag:verbatim>. Bugrefs, labels, tags and ot
 =cut
 
 sub is_verbatim ($self) {
-    any { $_ eq 'verbatim' } @{$self->_parsed_flags};
+    any { $_ eq 'verbatim' } $self->_parsed_flags->@*;
 }
 
 # keyed on the text so an edited comment is parsed again
@@ -238,7 +238,7 @@ sub _control_job_result ($self, $c) {
 
 sub _insert_bugs ($self) {
     my $bugs = $self->result_source->schema->resultset('Bugs');
-    $bugs->get_bug($_) for @{$self->bugrefs};
+    $bugs->get_bug($_) for $self->bugrefs->@*;
 }
 
 1;

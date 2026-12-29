@@ -179,7 +179,7 @@ subtest 'running jobs, progress bars' => sub {
 subtest 'comments and bugrefs displayed for finished jobs' => sub {
     is $driver->find_element('#job_99946 .fa-solid.fa-comment')->get_attribute('title'),
       '2 comments available', 'available comments shown for finished jobs';
-    is @{$driver->find_elements('#job_99962 .fa-solid.fa-comment')},
+    is $driver->find_elements('#job_99962 .fa-solid.fa-comment')->@*,
       0, 'available comments only shown if at least one comment available';
     is $driver->find_element('#job_99936 .fa-solid.fa-bolt')->get_attribute('title'),
       "Bug referenced: poo#1\nopen poo bug", 'available bugref (poo#1) shown for finished jobs';
@@ -259,7 +259,7 @@ subtest 'running jobs list limit info based on global count' => sub {
     # Global count is 3 (99961, 99963, 99970). Filter by groupid=1001 (99963).
     $t->get_ok('/tests/list_running_ajax?groupid=1001')->status_is(200);
     my $json = $t->tx->res->json;
-    is scalar @{$json->{data}}, 1, 'only one job matches filter (group 1001)';
+    is scalar $json->{data}->@*, 1, 'only one job matches filter (group 1001)';
     is $json->{dynamic_job_limit}, 3,
       'dynamic_job_limit included based on global count even when filtered list is smaller';
 
@@ -463,8 +463,8 @@ sub get_effective_cell_background ($row_id) {
 }
 
 sub check_no_highlighting () {
-    is scalar @{$driver->find_elements('#job_99937.highlight_parent')}, 0, 'parent not highlighted';
-    is scalar @{$driver->find_elements('#job_99938.highlight_child')}, 0, 'child not highlighted';
+    is scalar $driver->find_elements('#job_99937.highlight_parent')->@*, 0, 'parent not highlighted';
+    is scalar $driver->find_elements('#job_99938.highlight_child')->@*, 0, 'child not highlighted';
 }
 
 # no highlighting in first place
@@ -472,16 +472,16 @@ check_no_highlighting;
 
 # job dependencies highlighted on hover
 $driver->move_to(element => $child_e);
-is scalar(@{$driver->find_elements('#job_99937.highlight_parent')}), 1, 'parent highlighted';
+is scalar($driver->find_elements('#job_99937.highlight_parent')->@*), 1, 'parent highlighted';
 is_deeply get_effective_cell_background('job_99937'), ['rgb(255, 224, 224)'], 'parent highlighting effective';
 $driver->move_to(element => $parent_e);
-is scalar(@{$driver->find_elements('#job_99938.highlight_child')}), 1, 'child highlighted';
+is scalar($driver->find_elements('#job_99938.highlight_child')->@*), 1, 'child highlighted';
 is_deeply get_effective_cell_background('job_99938'), ['rgb(208, 240, 255)'], 'child highlighting effective';
 $driver->move_to(xoffset => 200, yoffset => 500);
 check_no_highlighting;
 
 # first check the relevant jobs
-my @jobs = map { $_->get_attribute('id') } @{$driver->find_elements('#results tbody tr', 'css')};
+my @jobs = map { $_->get_attribute('id') } $driver->find_elements('#results tbody tr', 'css')->@*;
 
 is_deeply
   \@jobs,
@@ -491,7 +491,7 @@ $driver->find_element_by_id('relevantfilter')->click();
 wait_for_ajax();
 
 # Test 99945 is not longer relevant (replaced by 99946) - but displayed for all
-@jobs = map { $_->get_attribute('id') } @{$driver->find_elements('#results tbody tr', 'css')};
+@jobs = map { $_->get_attribute('id') } $driver->find_elements('#results tbody tr', 'css')->@*;
 is_deeply
   \@jobs,
   [qw(job_99940 job_99939 job_99938 job_99926 job_99936 job_99947 job_99962 job_99946 job_99945 job_99944)],
@@ -505,7 +505,7 @@ subtest 'filter-finished' => sub {
     $driver->find_element('#finished_jobs_result_filter_chosen .active-result', 'css')->click();
     # actually this does not use AJAX, but be sure all JavaScript processing is done anyways
     wait_for_ajax();
-    @jobs = map { $_->get_attribute('id') } @{$driver->find_elements('#results tbody tr', 'css')};
+    @jobs = map { $_->get_attribute('id') } $driver->find_elements('#results tbody tr', 'css')->@*;
     is_deeply \@jobs, [qw(job_99947 job_99946 job_99945 job_80000 job_99937 job_99764)], 'only passed jobs displayed';
     $driver->find_element('#finished_jobs_result_filter_chosen .search-choice-close', 'css')->click();
     # enable filter via query parameter, this time disable relevantfilter
@@ -513,7 +513,7 @@ subtest 'filter-finished' => sub {
     wait_for_ajax_and_animations(msg => 'tables loaded after reloading page with disabled relevantfilter');
     $driver->find_element_by_id('relevantfilter')->click();
     wait_for_ajax_and_animations();
-    @jobs = map { $_->get_attribute('id') } @{$driver->find_elements('#results tbody tr', 'css')};
+    @jobs = map { $_->get_attribute('id') } $driver->find_elements('#results tbody tr', 'css')->@*;
     is_deeply
       \@jobs,
       [qw(job_99940 job_99939 job_99938 job_99936 job_99962 job_99944)],
@@ -525,7 +525,7 @@ subtest 'filter-finished' => sub {
     $driver->find_element_by_id('relevantfilter')->click();
     wait_for_ajax();
 
-    @jobs = map { $_->get_attribute('id') } @{$driver->find_elements('#results tbody tr', 'css')};
+    @jobs = map { $_->get_attribute('id') } $driver->find_elements('#results tbody tr', 'css')->@*;
     is_deeply
       \@jobs,
       [qw(job_99940 job_99939 job_99938 job_99926 job_99936 job_99947 job_99962 job_99946 job_80000 job_99937)],
@@ -533,7 +533,7 @@ subtest 'filter-finished' => sub {
 
     ok $driver->get('/tests?todo=1'), 'get TODO-tests';
     wait_for_ajax(msg => 'tables loaded after reloading page with TODO-parameter');
-    @jobs = map { $_->get_attribute('id') } @{$driver->find_elements('#results tbody tr', 'css')};
+    @jobs = map { $_->get_attribute('id') } $driver->find_elements('#results tbody tr', 'css')->@*;
     is_deeply \@jobs, [qw(job_99940 job_99938 job_99926 job_99962)], 'only todo tests are shown';
     $driver->find_element_by_id('todofilter')->click;
     wait_for_ajax(msg => 'table re-loaded after unchecking TODO-checkbox');
@@ -557,7 +557,7 @@ subtest 'result filter does not affect scheduled and running jobs' => sub {
 subtest 'match parameter' => sub {
     $driver->get('/tests?match=staging_e');
     wait_for_ajax msg => '"All tests" with match parameter';
-    my @match_jobs = map { $_->get_attribute('id') } @{$driver->find_elements('tbody tr', 'css')};
+    my @match_jobs = map { $_->get_attribute('id') } $driver->find_elements('tbody tr', 'css')->@*;
     ok !$match_jobs[0], 'no running job matching';
     ok !$match_jobs[1], 'no scheduled job matching';
     is $match_jobs[2], 'job_99926', 'exactly one finished job matching';
@@ -566,7 +566,7 @@ subtest 'match parameter' => sub {
 subtest 'comment parameter' => sub {
     $driver->get('/tests?comment=test1');
     wait_for_ajax msg => '"All tests" with comment parameter';
-    is_deeply [map { $_->get_attribute('id') } @{$driver->find_elements('tbody tr', 'css')}],
+    is_deeply [map { $_->get_attribute('id') } $driver->find_elements('tbody tr', 'css')->@*],
       [qw(job_99963 job_99928 job_99946)],
       'exactly one running, scheduled and finished job match';
 };
@@ -646,7 +646,7 @@ subtest 'job 99940 module results and job 99991 description' => sub {
     my @types = $driver->find_child_elements($results, 'i');
     is @count, @types, 'each number has a type';
     for my $class (qw(module_passed module_failed module_softfailed module_none module_skipped)) {
-        is scalar(@{$driver->find_child_elements($results, 'i.' . $class)}), 1, "$class displayed";
+        is scalar($driver->find_child_elements($results, 'i.' . $class)->@*), 1, "$class displayed";
     }
 
     is $driver->find_element('#job_99991 td.test')->get_text() =~ s/\s+\d+$//r,

@@ -29,7 +29,7 @@ my @GENERIC_MODULE_SETTINGS = qw(CUSTOM_TEST_URL CUSTOM_TEST_PRE_COMMANDS CUSTOM
 
 sub _missing_assets ($job, $module, $downloads) {
     my %ignored = map { $_ => 1 } $module, map { path($_->[0])->basename } values %$downloads;
-    return [grep { !$ignored{path($_)->basename} } @{$job->missing_assets}];
+    return [grep { !$ignored{path($_)->basename} } $job->missing_assets->@*];
 }
 
 =over 4
@@ -110,7 +110,7 @@ sub create ($self) {
                 die 'Missing assets: ' . join(', ', @$missing_assets) . "\n" if @$missing_assets;
                 store_test_module($custom_code, $language) if length($custom_code // '');
                 $job_id = $job->id;
-                push @{$downloads->{$_}}, [$job_id] for keys %$downloads;
+                push $downloads->{$_}->@*, [$job_id] for keys %$downloads;
                 $gru->enqueue_download_jobs($downloads, \@minion_ids);
                 $gru->enqueue_git_clones(create_git_clone_list($settings), [$job_id], \@minion_ids);
             },

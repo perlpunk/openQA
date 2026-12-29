@@ -55,7 +55,7 @@ sub job_restart ($jobids, %args) {
         my $missing_assets = $job->missing_assets;
         if (@$missing_assets) {
             my $message = "Job $job_id misses the following mandatory assets: " . (join ', ', @$missing_assets);
-            my @parent_ids = @{$job->parent_job_ids};
+            my @parent_ids = $job->parent_job_ids->@*;
             if (@parent_ids) {
                 my $parent_text
                   = @parent_ids == 1 ? "parent job $parent_ids[0]" : ('parent jobs ' . join ', ', @parent_ids);
@@ -78,7 +78,7 @@ sub job_restart ($jobids, %args) {
         my $cloned_job_or_error = $job->auto_duplicate(\%duplication_args);
         if (ref $cloned_job_or_error) {
             push @duplicates, $cloned_job_or_error->{cluster_cloned};
-            push @comments, @{$cloned_job_or_error->{comments_created}};
+            push @comments, $cloned_job_or_error->{comments_created}->@*;
         }
         else {
             $res{enforceable} = 1 if index($cloned_job_or_error, 'Direct parent ') == 0;

@@ -132,7 +132,7 @@ subtest 'assign multiple jobs to worker' => sub {
     is $job_info->{assigned_worker_id}, $worker_id, 'worker ID present';
     is_deeply $job_info->{ids}, \@job_ids, 'job IDs present';
     is_deeply $job_info->{sequence}, \@job_sequence, 'job sequence present';
-    is_deeply [sort keys %{$job_info->{data}}], \@job_ids, 'data for all jobs present';
+    is_deeply [sort keys $job_info->{data}->%*], \@job_ids, 'data for all jobs present';
 
     # check whether all jobs have the same token
     my $job_token;
@@ -425,7 +425,7 @@ subtest 'clone and schedule parallel cluster' => sub {
     $job = _job_deps($jobE2);
     is $job->{state}, SCHEDULED, 'no change';
     is $job->{clone_id}, undef, 'no clones';
-    is_deeply [sort @{$job->{parents}->{Parallel}}], [sort $jobC2, $jobD2], 'cloned deps';
+    is_deeply [sort $job->{parents}->{Parallel}->@*], [sort $jobC2, $jobD2], 'cloned deps';
 
     $job = _job_deps($jobF2);
     is $job->{state}, SCHEDULED, 'cloned jobs are scheduled';
@@ -632,11 +632,11 @@ subtest 'duplicate parallel parent in tree with all dependency types' => sub {
 
     # check dependencies of job Q
     my $jobQ_deps = _job_deps($jobQ->id);
-    my @sorted_got = sort @{$jobQ_deps->{children}->{Chained}};
+    my @sorted_got = sort $jobQ_deps->{children}->{Chained}->@*;
     my @sorted_exp = sort $jobW->id, $jobU->id, $jobR->id, $jobT->id;
     is_deeply \@sorted_got, \@sorted_exp, 'jobQ is chained parent to all jobs except jobTA'
       or always_explain \@sorted_got;
-    @sorted_got = sort @{$jobQ_deps->{children}->{'Directly chained'}};
+    @sorted_got = sort $jobQ_deps->{children}->{'Directly chained'}->@*;
     @sorted_exp = ($jobTA->id);
     is_deeply \@sorted_got, \@sorted_exp, 'jobQ is directly chained parent to jobTA' or always_explain \@sorted_got;
     is $jobT->blocked_by_id, $jobQ->id, 'JobT is blocked by job supposed to run before';
@@ -695,48 +695,48 @@ subtest 'duplicate parallel parent in tree with all dependency types' => sub {
     # note 4: As stated in note 2, jobQ2 has only been cloded due to its dependency with jobTA. However,
     #         the other jobs are still supposed to be associated with the clone jobQ2 instead of the original
     #         job so all cloned jobs are consistently part of the new dependency tree.
-    @sorted_got = sort @{$jobQ->{children}->{Chained}};
+    @sorted_got = sort $jobQ->{children}->{Chained}->@*;
     @sorted_exp = sort $jobW->id, $jobU->id, $jobR->id, $jobT->id;
     is_deeply \@sorted_got, \@sorted_exp, 'jobQ is still chained parent to all original jobs'
       or always_explain \@sorted_got;
-    @sorted_got = sort @{$jobQ2->{children}->{Chained}};
+    @sorted_got = sort $jobQ2->{children}->{Chained}->@*;
     @sorted_exp = sort $jobW2->{id}, $jobU2->id, $jobR2->{id}, $jobT2->{id};
     is_deeply \@sorted_got, \@sorted_exp,
       'jobQ2 is chained parent to all cloned jobs (except jobTA2 which is directly chained)'
       or always_explain \@sorted_got;
 
     # check directly chained children
-    @sorted_got = sort @{$jobQ->{children}->{'Directly chained'}};
+    @sorted_got = sort $jobQ->{children}->{'Directly chained'}->@*;
     @sorted_exp = ($jobTA->{id});
     is_deeply \@sorted_got, \@sorted_exp, 'jobQ is still the only directly chained parent to jobTA'
       or always_explain \@sorted_got;
-    @sorted_got = sort @{$jobQ2->{children}->{'Directly chained'}};
+    @sorted_got = sort $jobQ2->{children}->{'Directly chained'}->@*;
     @sorted_exp = ($jobTA2->{id});
     is_deeply \@sorted_got, \@sorted_exp, 'jobQ2 is directly chained parent to clone jobTA2'
       or always_explain \@sorted_got;
 
     # check chained parents
-    @sorted_got = sort @{$jobTA2->{parents}->{Chained}};
+    @sorted_got = sort $jobTA2->{parents}->{Chained}->@*;
     @sorted_exp = ();
     is_deeply \@sorted_got, \@sorted_exp, 'jobTA2 not regularly chained after jobQ' or always_explain \@sorted_got;
 
     # check directly chained parents
-    @sorted_got = sort @{$jobTA2->{parents}->{'Directly chained'}};
+    @sorted_got = sort $jobTA2->{parents}->{'Directly chained'}->@*;
     @sorted_exp = ($jobQ2->{id});
     is_deeply \@sorted_got, \@sorted_exp, 'jobTA2 directly chained after jobQ' or always_explain \@sorted_got;
-    @sorted_got = sort @{$jobTA->{parents}->{'Directly chained'}};
+    @sorted_got = sort $jobTA->{parents}->{'Directly chained'}->@*;
     @sorted_exp = ($jobQ->{id});
     is_deeply \@sorted_got, \@sorted_exp, 'jobTA is still directly chained after jobQ' or always_explain \@sorted_got;
-    @sorted_got = sort @{$jobTA2->{parents}->{'Directly chained'}};
+    @sorted_got = sort $jobTA2->{parents}->{'Directly chained'}->@*;
     @sorted_exp = sort $jobQ2->{id};
     is_deeply \@sorted_got, \@sorted_exp, 'jobTA2 directly chained after clone jobQ2' or always_explain \@sorted_got;
 
     # check parallel parents
-    @sorted_got = sort @{$jobT2->{parents}->{Parallel}};
+    @sorted_got = sort $jobT2->{parents}->{Parallel}->@*;
     @sorted_exp = sort $jobW2->{id}, $jobU2->id, $jobR2->{id};
     is_deeply \@sorted_got, \@sorted_exp, 'jobT is parallel child of all jobs except jobQ'
       or always_explain \@sorted_got;
-    @sorted_got = sort @{$jobTA2->{parents}->{Parallel}};
+    @sorted_got = sort $jobTA2->{parents}->{Parallel}->@*;
     is_deeply \@sorted_got, \@sorted_exp, 'jobTA is parallel child of all jobs except jobQ'
       or always_explain \@sorted_got;
 
@@ -923,7 +923,7 @@ subtest 'clone chained child with siblings; then clone chained parent' =>
 
     # We are sorting here because is_deeply needs the elements to be with the same order
     # and the DB query doesn't enforce any order
-    my @clone_deps = sort { $a <=> $b } @{$jobA2_h->{children}->{Chained}};
+    my @clone_deps = sort { $a <=> $b } $jobA2_h->{children}->{Chained}->@*;
     my @deps = sort { $a <=> $b } ($jobB2_h->{id}, $jobC2_h->{id}, $jobD2_h->{id});
     is_deeply \@clone_deps, \@deps, 'jobA2 has jobB2, jobC2 and jobD2 as children';
   };
@@ -1019,15 +1019,15 @@ subtest 'clone chained parent with chained sub-tree' => sub {
         my $cloneB = $jobB->clone->id;
         my $rel;
         for my $r (qw(Chained Parallel)) {
-            my $res = grep { $_ eq $jobB->id } @{$jobA_hash->{children}{$r}};
+            my $res = grep { $_ eq $jobB->id } $jobA_hash->{children}{$r}->@*;
             if ($res) {
                 $rel = $r;
                 last;
             }
         }
         ok $rel, "jobA is $rel parent of jobB";
-        my $res = grep { $_ eq $cloneB } @{$cloneA_hash->{children}{$rel}};
-        ok $res, "cloneA is $rel parent of cloneB" or explain @{$cloneA_hash->{children}{$rel}};
+        my $res = grep { $_ eq $cloneB } $cloneA_hash->{children}{$rel}->@*;
+        ok $res, "cloneA is $rel parent of cloneB" or explain $cloneA_hash->{children}{$rel}->@*;
     }
 
     my $slepos_test_workers = sub {
@@ -1138,13 +1138,13 @@ subtest 'skip "ok" children' => sub {
     subtest 'dependencies of cloned jobs' => sub {
         my @expected_job_ids = map { $_->clone_id } ($parent, $child_2, $child_2_child_1, $child_3);
         is ref $new_job_cluster->{$_}, 'HASH', "new cluster contains job $_" for @expected_job_ids;
-        is_deeply [sort @{$new_job_cluster->{$clone->id}{directly_chained_children}}],
+        is_deeply [sort $new_job_cluster->{$clone->id}{directly_chained_children}->@*],
           [$child_2->clone_id, $child_3->clone_id],
           'parent contains all children, except the skipped one (as per poo#150917)';
         my @child_1_parents = map { $_->parent_job_id } $child_1->parents->all;
         is_deeply \@child_1_parents, [$parent->id],
           'skipped job has only the old parent and not also the new parent (as per poo#150917)';
-        is_deeply [sort @{$new_job_cluster->{$child_2_child_1->clone_id}{directly_chained_parents}}],
+        is_deeply [sort $new_job_cluster->{$child_2_child_1->clone_id}{directly_chained_parents}->@*],
           [$child_2->clone_id], 'parent for child of child assigned';
     } or $log_jobs->() or always_explain $new_job_cluster;
 };
@@ -1213,8 +1213,8 @@ subtest 'parallel siblings of running jobs are allocated' => sub {
         }
         qr/Cannot assign job 99998 on 7, cluster already runs on host host3$/, 'debug message logged again';
         ok !exists $allocated_jobs->{99998}, 'job 99998 still not allocated' or always_explain $allocated_jobs;
-        is @{$scheduled_jobs{99998}->{matching_workers}}, 0, 'matching workers of relevant job emptied';
-        is @{$scheduled_jobs{99997}->{matching_workers}}, 13, 'matching workers of other job still populated';
+        is $scheduled_jobs{99998}->{matching_workers}->@*, 0, 'matching workers of relevant job emptied';
+        is $scheduled_jobs{99997}->{matching_workers}->@*, 13, 'matching workers of other job still populated';
     };
 };
 

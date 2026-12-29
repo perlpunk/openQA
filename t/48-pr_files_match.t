@@ -71,7 +71,7 @@ my %relevant_files = (
 
 for my $workflow (sort keys %relevant_files) {
     my $pattern = relevance_pattern($workflow);
-    for my $file (@{$relevant_files{$workflow}}) {
+    for my $file ($relevant_files{$workflow}->@*) {
         local $ENV{GH_FILES} = "$file\n";
         is run_tool('1', $pattern)->{stdout}, 'true', "$workflow considers $file relevant";
     }

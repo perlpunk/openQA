@@ -59,7 +59,7 @@ sub auth_setup ($server) {
     my $params = $parameters_by_provider{$provider};
     croak "OAuth2 provider '$provider' not supported" unless $params;
 
-    my %provider_args = (key => $config->{key}, secret => $config->{secret}, @{$params->{args}});
+    my %provider_args = (key => $config->{key}, secret => $config->{secret}, $params->{args}->@*);
     $config->{provider_config} = $params->{config};
     $app->plugin(OAuth2 => {$provider => \%provider_args});
 }

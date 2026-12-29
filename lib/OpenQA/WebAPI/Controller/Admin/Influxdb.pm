@@ -80,7 +80,7 @@ sub jobs ($self) {
     my $text = '';
     $text .= _queue_output_measure($url, 'openqa_jobs', undef, $result->{openqa_jobs});
     for my $key (qw(openqa_jobs_by_group openqa_jobs_by_worker openqa_jobs_by_arch)) {
-        for my $tag (sort keys %{$result->{$key}}) {
+        for my $tag (sort keys $result->{$key}->%*) {
             $text .= _queue_output_measure($url, $key, $tag, $result->{$key}->{$tag});
         }
     }

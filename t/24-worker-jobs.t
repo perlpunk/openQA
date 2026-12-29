@@ -128,7 +128,7 @@ package Test::FakeClient {
         Mojo::IOLoop->next_tick(sub { $args{callback}->(\%cb_args) }) if $args{callback} && $args{callback} ne 'no';
     }
     sub reset_last_error { shift->last_error(undef) }
-    sub send_status ($self, @args) { push @{$self->sent_messages}, @args }
+    sub send_status ($self, @args) { push $self->sent_messages->@*, @args }
     sub register { shift->register_called(1) }
 
     sub add_context_to_last_error {
@@ -210,7 +210,7 @@ my $client_mock = Test::MockModule->new('Test::FakeClient', no_auto => 1);
 my $upload_stats = {upload_result => 1, uploaded_files => [], uploaded_assets => []};
 
 sub upload_mock ($key, $self, @args) {
-    push @{$upload_stats->{$key}}, \@args;
+    push $upload_stats->{$key}->@*, \@args;
     return $upload_stats->{upload_result};
 }
 $job_mock->redefine(_upload_log_file => sub { upload_mock('uploaded_files', @_) });
@@ -402,7 +402,7 @@ subtest 'Job aborted because backend process died' => sub {
     wait_until_job_status_ok($job, 'accepted');
     $job->start;
     wait_until_job_status_ok($job, 'stopped');
-    is @{$client->sent_messages}[-1]->{reason}, "backend died: $extended_reason", 'reason propagated'
+    is $client->sent_messages->@*[-1]->{reason}, "backend died: $extended_reason", 'reason propagated'
       or always_explain $client->sent_messages;
 
     $state_file->remove;
@@ -426,7 +426,7 @@ subtest 'Job aborted because backend process died, multiple lines' => sub {
     $job->start;
     wait_until_job_status_ok($job, 'stopped');
 
-    is @{$client->sent_messages}[-1]->{reason}, 'died: Lorem ipsum', 'only first line added to reason'
+    is $client->sent_messages->@*[-1]->{reason}, 'died: Lorem ipsum', 'only first line added to reason'
       or always_explain $client->sent_messages;
 
     $state_file->remove;
@@ -450,7 +450,7 @@ subtest 'Job aborted, broken state file' => sub {
     $job->start;
     combined_like { wait_until_job_status_ok($job, 'stopped') } qr/failed to parse.*JSON/, 'warning about corrupt JSON';
     is
-      @{$client->sent_messages}[-1]->{reason},
+      $client->sent_messages->@*[-1]->{reason},
       'terminated prematurely: Encountered corrupted state file, see log output for details', 'reason propagated'
       or always_explain $client->sent_messages;
     combined_like {
@@ -474,7 +474,7 @@ subtest 'Job aborted, statefile contains result' => sub {
     $state_file->spew(q({"msg": "test", "result": "incomplete"}));
     my $job = OpenQA::Worker::Job->new($worker, $client, {id => 8, URL => $engine_url});
     $job->_set_job_done('test-reason', {}, undef);
-    is @{$client->sent_messages}[-1]->{result}, 'incomplete', 'result propagated'
+    is $client->sent_messages->@*[-1]->{result}, 'incomplete', 'result propagated'
       or always_explain $client->sent_messages;
     $state_file->remove;
     $client->sent_messages([])->websocket_connection->sent_messages([]);
@@ -1844,9 +1844,9 @@ subtest 'handling upload timeout' => sub {
                 wait_until_job_status_ok($job_term, 'stopped');
             }
             qr/stopped because upload exceeded MAX_UPLOAD_TIME/, 'upload timeout logged';
-            is scalar @{$client->sent_messages}, 1, 'first timeout handler terminates';
+            is scalar $client->sent_messages->@*, 1, 'first timeout handler terminates';
             is $job_term->_handle_upload_inactivity_timeout, undef, 'second timeout handler returns undef';
-            is scalar @{$client->sent_messages}, 1, 'second timeout handler does not send another set_done';
+            is scalar $client->sent_messages->@*, 1, 'second timeout handler does not send another set_done';
         };
     };
 };
@@ -1859,8 +1859,8 @@ subtest 'ignoring known images and files' => sub {
     $job->{_known_files} = ['filename2'];
     $job->_ignore_known_images;
     $job->_ignore_known_files;
-    is_deeply [keys %{$job->images_to_send}], ['md5sum2'], 'known image ignored; only unknown image left';
-    is_deeply [keys %{$job->files_to_send}], ['filename1'], 'known file ignored; only unknown file left';
+    is_deeply [keys $job->images_to_send->%*], ['md5sum2'], 'known image ignored; only unknown image left';
+    is_deeply [keys $job->files_to_send->%*], ['filename1'], 'known file ignored; only unknown file left';
 };
 
 subtest 'known images and files populated from status update' => sub {
@@ -1920,7 +1920,7 @@ subtest 'override job reason when qemu terminated with known issues by parsing a
             $job->start;
             wait_until_job_status_ok($job, 'stopped');
         }, $known_issue->{log_message} // qr//, 'message logged';
-        my $result = @{$client->sent_messages}[-1];
+        my $result = $client->sent_messages->@*[-1];
         is $result->{result}, 'incomplete', 'job result is incomplete';
         like $result->{reason}, qr/$known_issue->{reason}/, "The job incomplete with reason: $known_issue->{reason}";
     }
@@ -1957,7 +1957,7 @@ subtest 'posting setup status' => sub {
     my %expected_msg = (json => {status => {setup => 1, worker_id => 1}}, path => 'jobs/13/status');
     is_deeply $client->sent_messages->[-1], \%expected_msg, 'sent status' or always_explain $client->sent_messages;
     $job->post_setup_status;
-    is scalar @{$client->sent_messages}, 1, 'no additional request while the previous one is still pending';
+    is scalar $client->sent_messages->@*, 1, 'no additional request while the previous one is still pending';
 };
 
 subtest 'asset upload' => sub {

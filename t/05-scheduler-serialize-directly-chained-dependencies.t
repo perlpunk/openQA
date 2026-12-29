@@ -151,7 +151,7 @@ is_deeply $computed_sequence, \@expected_sequence, 'sorting criteria overrides s
   or always_explain $computed_sequence;
 
 # introduce a cycle
-push @{$cluster_info{6}->{directly_chained_children}}, 12;
+push $cluster_info{6}->{directly_chained_children}->@*, 12;
 throws_ok(
     sub {
         OpenQA::Scheduler::Model::Jobs::_serialize_directly_chained_job_sequence(0, \%cluster_info);

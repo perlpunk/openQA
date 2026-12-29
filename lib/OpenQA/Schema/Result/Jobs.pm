@@ -408,7 +408,7 @@ sub prepare_for_work ($self, $worker = undef, $worker_properties = {}) {
 
     my $updated_settings = $self->register_assets_from_settings();
 
-    @{$job_hashref->{settings}}{keys %$updated_settings} = values %$updated_settings
+    $job_hashref->{settings}->@{keys %$updated_settings} = values %$updated_settings
       if $updated_settings;
 
     if (   $job_hashref->{settings}->{NICTYPE}
@@ -522,11 +522,11 @@ sub to_hash ($job, %args) {
     $j->{test} = $job->TEST;
     if ($args{assets}) {
         my $assets = $job->{_assets} // [map { $_->asset } $job->jobs_assets->all];
-        push @{$j->{assets}->{$_->type}}, $_->name for @$assets;
+        push $j->{assets}->{$_->type}->@*, $_->name for @$assets;
     }
     if ($args{deps}) {
         my @args = $dependencies ? ($dependencies->{children} || [], $dependencies->{parents} || []) : ();
-        $j = {%$j, %{$job->dependencies(@args)}};
+        $j = {%$j, $job->dependencies(@args)->%*};
     }
     if (my $details = $args{details}) {
         my $test_modules = read_test_modules($job, ref $details eq 'HASH' ? $details : {});
@@ -720,7 +720,7 @@ sub _create_clones ($self, $jobs, $comments, $comment_text, $comment_user_id, @c
         my $res = $clones{$job};
 
         # recreate dependencies if exists for cloned parents/children
-        for my $p (@{$info->{parallel_parents}}) {
+        for my $p ($info->{parallel_parents}->@*) {
             $p = $clones{$p}->id if defined $clones{$p};
             $res->parents->find_or_create(
                 {
@@ -729,15 +729,15 @@ sub _create_clones ($self, $jobs, $comments, $comment_text, $comment_user_id, @c
                 });
         }
         _create_clone_with_parent($res, \%clones, $_, OpenQA::JobDependencies::Constants::CHAINED)
-          for @{$info->{chained_parents}};
+          for $info->{chained_parents}->@*;
         _create_clone_with_parent($res, \%clones, $_, OpenQA::JobDependencies::Constants::DIRECTLY_CHAINED)
-          for @{$info->{directly_chained_parents}};
+          for $info->{directly_chained_parents}->@*;
         _create_clone_with_child($res, \%clones, $_, OpenQA::JobDependencies::Constants::PARALLEL)
-          for @{$info->{parallel_children}};
+          for $info->{parallel_children}->@*;
         _create_clone_with_child($res, \%clones, $_, OpenQA::JobDependencies::Constants::CHAINED)
-          for @{$info->{chained_children}};
+          for $info->{chained_children}->@*;
         _create_clone_with_child($res, \%clones, $_, OpenQA::JobDependencies::Constants::DIRECTLY_CHAINED)
-          for @{$info->{directly_chained_children}};
+          for $info->{directly_chained_children}->@*;
 
         # when dependency network is recreated, associate assets
         $res->register_assets_from_settings;
@@ -817,7 +817,7 @@ sub cluster_jobs ($self, @args) {
         my $dep_type = $pd->dependency;
 
         if ($dep_type eq OpenQA::JobDependencies::Constants::CHAINED) {
-            push @{$job->{chained_parents}}, $parent_id;
+            push $job->{chained_parents}->@*, $parent_id;
             # duplicate only up the chain if the parent job wasn't ok
             # notes: - We skip the children here to avoid considering "direct siblings".
             #        - Going up the chain is not required/wanted when cancelling.
@@ -829,7 +829,7 @@ sub cluster_jobs ($self, @args) {
             next;
         }
         elsif ($dep_type eq OpenQA::JobDependencies::Constants::DIRECTLY_CHAINED) {
-            push @{$job->{directly_chained_parents}}, $parent_id;
+            push $job->{directly_chained_parents}->@*, $parent_id;
             # duplicate always up the chain to ensure this job ran directly after its directly chained parent
             # notes: same as for CHAINED dependencies
             unless ($skip_parents || $cancelmode) {
@@ -845,7 +845,7 @@ sub cluster_jobs ($self, @args) {
             next;
         }
         elsif ($dep_type eq OpenQA::JobDependencies::Constants::PARALLEL) {
-            push @{$job->{parallel_parents}}, $parent_id;
+            push $job->{parallel_parents}->@*, $parent_id;
             my $cancelwhole = 1;
             # check if the setting to disable cancelwhole is set: the var
             # must exist and be set to something false-y
@@ -905,7 +905,7 @@ sub _cluster_children ($self, $jobs, $cancelmode, $skip_parents = undef, $no_dir
         my $child_id = $c->id;
         my $child_job_info = $jobs->{$child_id};
         my $relation = OpenQA::JobDependencies::Constants::job_info_relation(children => $cd->dependency);
-        push @{$current_job_info->{$relation}}, $child_id;
+        push $current_job_info->{$relation}->@*, $child_id;
 
         # consider the current job itself not ok if any children were not ok
         # note: Let's assume we have a simple graph where only C failed: A -> B -> C
@@ -1286,7 +1286,7 @@ sub exclusively_used_screenshot_ids ($self, $links_deleted_for_job_ids = undef) 
     my $job_id = $self->id;
     # note: A dry run keeps the screenshot links of already processed candidates, so their jobs are excluded here to
     #       report the screenshots a regular run would have deleted for them.
-    my @links_deleted = @{$links_deleted_for_job_ids // []};
+    my @links_deleted = $links_deleted_for_job_ids // []->@*;
     my $not_linked_by = @links_deleted ? ' and job_id not in (' . join(',', ('?') x @links_deleted) . ')' : '';
     my $sth = $self->result_source->schema->storage->dbh->prepare(
         <<~"END_SQL"
@@ -1297,7 +1297,7 @@ sub exclusively_used_screenshot_ids ($self, $links_deleted_for_job_ids = undef) 
         END_SQL
     );
     $sth->execute($job_id, $job_id, @links_deleted);
-    return [map { $_->[0] } @{$sth->fetchall_arrayref // []}];
+    return [map { $_->[0] } $sth->fetchall_arrayref // []->@*];
 }
 
 sub num_prefix_dir ($self, $archived = undef) {
@@ -1688,7 +1688,7 @@ sub allocate_network ($self, $name) {
         catch ($e) { die "Failed to create new vlan tag '$vlan' for job $job_id: $e\n" }    # uncoverable statement
         die "Unable to allocate network for job $job_id: network '$name' already exists" if $rows <= 0;
         log_debug "Created network for $job_id: $vlan";
-        for my $cluster_job_id (keys %{$self->cluster_jobs}) {
+        for my $cluster_job_id (keys $self->cluster_jobs->%*) {
             # apply it for the whole cluster so that the vlan only appears if all of the cluster is gone
             $sth->execute($cluster_job_id, $name, $vlan) if $cluster_job_id != $job_id;
         }
@@ -2358,7 +2358,7 @@ sub dependencies ($self, $children_list = undef, $parents_list = undef) {
 
     $parents_list ||= [$self->parents->all];
     for my $s (@$parents_list) {
-        push @{$parents{$s->to_string}}, $s->parent_job_id;
+        push $parents{$s->to_string}->@*, $s->parent_job_id;
         my $jobs = $self->result_source->schema->resultset('Jobs');
         next unless my $parent = $jobs->find($s->parent_job_id, {select => ['result']});
         $has_parents = 1;
@@ -2366,7 +2366,7 @@ sub dependencies ($self, $children_list = undef, $parents_list = undef) {
     }
     $children_list ||= [$self->children->all];
     for my $s (@$children_list) {
-        push @{$children{$s->to_string}}, $s->child_job_id;
+        push $children{$s->to_string}->@*, $s->child_job_id;
     }
 
     return {
@@ -2390,7 +2390,7 @@ sub result_stats ($self) {
 sub blocked_by_parent_job ($self) {
     my $cluster_jobs = $self->cluster_jobs;
     my $job_info = $cluster_jobs->{$self->id};
-    my @possibly_blocked_jobs = ($self->id, @{$job_info->{parallel_parents}}, @{$job_info->{parallel_children}});
+    my @possibly_blocked_jobs = ($self->id, $job_info->{parallel_parents}->@*, $job_info->{parallel_children}->@*);
 
     my $chained_parents = $self->result_source->schema->resultset('JobDependencies')->search(
         {

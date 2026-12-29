@@ -16,7 +16,7 @@ sub new ($class, @attributes) {
     # assign closure to global signal handlers using a weak reference to $self so DESTROY will still run
     my $self_weak = $self;
     weaken $self_weak;
-    my $handler = sub ($signal) { push @{$self_weak->{_fired_signals}}, $signal };
+    my $handler = sub ($signal) { push $self_weak->{_fired_signals}->@*, $signal };
     $SIG{$_} = $handler for @SIGNALS;
     return $self;
 }
@@ -26,7 +26,7 @@ sub DESTROY ($self) {
     $SIG{$_} = $blocked_handlers->{$_} for @SIGNALS;
 
     # execute signals that have fired while the blocker was present
-    for my $signal (@{$self->{_fired_signals}}) {
+    for my $signal ($self->{_fired_signals}->@*) {
         next unless my $handler = $blocked_handlers->{$signal};
         $handler->($signal) unless $handler eq 'IGNORE';
     }

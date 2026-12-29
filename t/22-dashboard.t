@@ -684,7 +684,7 @@ subtest 'Dashboard limit reached between groups' => sub {
     $t->get_ok('/dashboard_build_results.json')->status_is(200)->json_is('/limit_exceeded' => 1);
     # AAA should be present, others not
     my $res = $t->tx->res->json;
-    is scalar @{$res->{results}}, 1, 'Only one group returned';
+    is scalar $res->{results}->@*, 1, 'Only one group returned';
     is $res->{results}->[0]->{group}->{name}, 'AAA', 'The correct group is returned';
     $group_aaa->delete;
 };
@@ -696,8 +696,8 @@ subtest 'Group overview JSON and comments coverage' => sub {
     $t->get_ok('/group_overview/1001.json')->status_is(200)->json_has('/group')->json_has('/build_results')
       ->json_is('/limit_exceeded' => 2);
     my $res = $t->tx->res->json;
-    ok scalar @{$res->{comments}} > 0, 'comments are returned';
-    ok scalar @{$res->{pinned_comments}} > 0, 'pinned comments are returned';
+    ok scalar $res->{comments}->@* > 0, 'comments are returned';
+    ok scalar $res->{pinned_comments}->@* > 0, 'pinned comments are returned';
 };
 
 subtest 'Parent group overview JSON' => sub {
@@ -778,7 +778,7 @@ subtest 'dashboard_build_results coverage' => sub {
     $t->get_ok('/dashboard_build_results.json?only_tagged=1')->status_is(200);
     $t->get_ok('/dashboard_build_results.json')->status_is(200);
     my $res = $t->tx->res->json;
-    ok scalar @{$res->{results}} > 0, 'results are returned';
+    ok scalar $res->{results}->@* > 0, 'results are returned';
 };
 
 subtest 'Ignore job groups' => sub {
@@ -802,7 +802,7 @@ subtest 'Ignore job groups' => sub {
     subtest 'Ignore via openqa.ini (ignored_job_groups)' => sub {
         $t->app->ignored_groups({IgnoreMe1 => 1});
         my $res = $t->get_ok('/dashboard_build_results.json')->status_is(200)->tx->res->json;
-        my @group_names = map { $_->{group}->{name} } @{$res->{results}};
+        my @group_names = map { $_->{group}->{name} } $res->{results}->@*;
         ok !grep({ $_ eq 'IgnoreMe1' } @group_names), 'IgnoreMe1 is hidden when configured in openqa.ini';
         ok grep({ $_ eq 'IgnoreMe2' } @group_names), 'IgnoreMe2 remains visible when IgnoreMe1 is ignored';
 
@@ -815,7 +815,7 @@ subtest 'Ignore job groups' => sub {
 
         $t->app->ignored_groups({IgnoreMe1 => 1, IgnoreMe2 => 1});
         $res = $t->get_ok('/dashboard_build_results.json')->status_is(200)->tx->res->json;
-        @group_names = map { $_->{group}->{name} } @{$res->{results}};
+        @group_names = map { $_->{group}->{name} } $res->{results}->@*;
         ok !grep({ $_ eq 'IgnoreMe1' } @group_names), 'IgnoreMe1 is hidden when multiple groups are ignored';
         ok !grep({ $_ eq 'IgnoreMe2' } @group_names), 'IgnoreMe2 is hidden when multiple groups are ignored';
 
@@ -823,7 +823,7 @@ subtest 'Ignore job groups' => sub {
         $t->app->config->{global}->{ignored_job_groups} = ' , IgnoreMe1 , , ';
         delete $t->app->{ignored_groups};
         $res = $t->get_ok('/dashboard_build_results.json')->status_is(200)->tx->res->json;
-        @group_names = map { $_->{group}->{name} } @{$res->{results}};
+        @group_names = map { $_->{group}->{name} } $res->{results}->@*;
         ok !grep({ $_ eq 'IgnoreMe1' } @group_names), 'IgnoreMe1 is hidden even with sloppy config formatting';
         ok grep({ $_ eq 'IgnoreMe2' } @group_names), 'IgnoreMe2 remains visible with sloppy config for IgnoreMe1';
         $t->app->ignored_groups({});
@@ -836,7 +836,7 @@ subtest 'Ignore job groups' => sub {
 
         $t->app->ignored_groups({IgnoreMe1 => 1});
         my $res = $t->get_ok('/parent_group_overview/' . $parent->id . '.json')->status_is(200)->tx->res->json;
-        my @child_names = map { $_->{name} } @{$res->{children}};
+        my @child_names = map { $_->{name} } $res->{children}->@*;
         ok !grep({ $_ eq 'IgnoreMe1' } @child_names),
           'Child IgnoreMe1 is hidden in parent overview when ignored globally';
         ok grep({ $_ eq 'IgnoreMe2' } @child_names), 'Child IgnoreMe2 remains visible in parent overview';
@@ -854,7 +854,7 @@ subtest 'Ignore job groups' => sub {
     subtest 'Ignore via database flag (ignore_on_dashboard)' => sub {
         $g1->update({ignore_on_dashboard => 1});
         my $res = $t->get_ok('/dashboard_build_results.json')->status_is(200)->tx->res->json;
-        my @group_names = map { $_->{group}->{name} } @{$res->{results}};
+        my @group_names = map { $_->{group}->{name} } $res->{results}->@*;
         ok !grep({ $_ eq 'IgnoreMe1' } @group_names), 'IgnoreMe1 is hidden when ignore_on_dashboard flag is set';
         $g1->update({ignore_on_dashboard => 0});
     };
@@ -863,7 +863,7 @@ subtest 'Ignore job groups' => sub {
         my $parent = $parent_groups->create({name => 'Test Parent DB'});
         $parent->update({ignore_on_dashboard => 1});
         my $res = $t->get_ok('/dashboard_build_results.json')->status_is(200)->tx->res->json;
-        my @group_names = map { $_->{group}->{name} } @{$res->{results}};
+        my @group_names = map { $_->{group}->{name} } $res->{results}->@*;
         ok !grep({ $_ eq 'Test Parent DB' } @group_names),
           'Parent group is hidden when its ignore_on_dashboard flag is set';
     };
@@ -875,11 +875,11 @@ subtest 'OpenQA::BuildResults::compute_build_results coverage' => sub {
     my $group = $job_groups->find(1001);
     $group->update({build_version_sort => OpenQA::Constants::BUILD_SORT_BY_NAME});
     my $res = OpenQA::BuildResults::compute_build_results($group, 10, undef, undef, [], undef);
-    ok @{$res->{build_results}}, 'compute_build_results newest=0';
+    ok $res->{build_results}->@*, 'compute_build_results newest=0';
 
     $group->update({build_version_sort => OpenQA::Constants::BUILD_SORT_BY_NEWEST_JOB});
     $res = OpenQA::BuildResults::compute_build_results($group, 10, undef, undef, [], undef);
-    ok @{$res->{build_results}}, 'compute_build_results newest=1';
+    ok $res->{build_results}->@*, 'compute_build_results newest=1';
 
     $res = OpenQA::BuildResults::compute_build_results($group, 10, undef, undef, [], undef, 1);
     is $res->{limit_exceeded}, 1, 'limit exceeded';
@@ -904,7 +904,7 @@ subtest 'OpenQA::BuildResults::compute_build_results coverage' => sub {
       ->create({job_id => $labeled_job->id, user_id => 99901, text => 'label:reviewed_label'});
 
     $res = OpenQA::BuildResults::compute_build_results($group, 10, undef, undef, [], undef);
-    my $found = (grep { $_->{build} eq $build } @{$res->{build_results}})[0];
+    my $found = (grep { $_->{build} eq $build } $res->{build_results}->@*)[0];
     is $found->{skipped}, 2, 'skipped jobs counted';
     is $found->{comments}, 2, 'comments counted';
     is $found->{labeled}, 1, 'labeled job counted';
@@ -915,7 +915,7 @@ subtest 'OpenQA::BuildResults::compute_build_results coverage' => sub {
     $parent->discard_changes;
 
     $res = OpenQA::BuildResults::compute_build_results($parent, 10, undef, undef, [], undef);
-    $found = (grep { $_->{build} eq $build } @{$res->{build_results}})[0];
+    $found = (grep { $_->{build} eq $build } $res->{build_results}->@*)[0];
     ok $found->{children}->{$group->id}, 'child group results';
     is $found->{children}->{$group->id}->{failed}, 2, 'child group failed jobs';
 

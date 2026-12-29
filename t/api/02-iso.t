@@ -157,7 +157,7 @@ subtest 'scheduled products added' => sub {
     my $product_1 = $scheduled_products[1];
     my $product_1_id = $product_1->id;
     my $non_empty_result = $product_1->results;
-    is scalar @{$non_empty_result->{successful_job_ids}}, 1, 'successful job ID stored correctly, 2'
+    is scalar $non_empty_result->{successful_job_ids}->@*, 1, 'successful job ID stored correctly, 2'
       or always_explain $non_empty_result;
 
     my $stored_settings = $scheduled_products[1]->settings;
@@ -227,11 +227,11 @@ my $res = schedule_iso($t, {%iso, PRECEDENCE => 'original', _OBSOLETE => '1'});
 
 is $res->json->{count}, 10, '10 new jobs created';
 
-my @newids = @{$res->json->{ids}};
+my @newids = $res->json->{ids}->@*;
 my $newid = $newids[0];
 
 $t->get_ok('/api/v1/jobs');
-my @jobs = @{$t->tx->res->json->{jobs}};
+my @jobs = $t->tx->res->json->{jobs}->@*;
 
 my $server_32 = find_job(\@jobs, \@newids, 'server', '32bit');
 my $client1_32 = find_job(\@jobs, \@newids, 'client1', '32bit');
@@ -336,11 +336,11 @@ subtest 'job statistics can be queried about the scheduled product' => sub {
     $t->get_ok("/api/v1/isos/job_stats?$params")->status_is(200);
     my $json = $t->tx->res->json;
     is_deeply [sort keys %$json], [DONE, SCHEDULED], 'expected states present';
-    is_deeply [sort keys %{$json->{done}}], [FAILED, INCOMPLETE, PASSED], 'expected results present';
-    is_deeply [sort @{$json->{done}->{failed}->{job_ids}}], [99988], 'failed jobs';
-    is_deeply [sort @{$json->{done}->{incomplete}->{job_ids}}], [99985], 'incomplete jobs';
-    is_deeply [sort @{$json->{done}->{passed}->{job_ids}}], [99994], 'passed jobs';
-    is_deeply [sort @{$json->{scheduled}->{none}->{job_ids}}], [99986, 99987, 99989, 99990, 99991, 99992],
+    is_deeply [sort keys $json->{done}->%*], [FAILED, INCOMPLETE, PASSED], 'expected results present';
+    is_deeply [sort $json->{done}->{failed}->{job_ids}->@*], [99988], 'failed jobs';
+    is_deeply [sort $json->{done}->{incomplete}->{job_ids}->@*], [99985], 'incomplete jobs';
+    is_deeply [sort $json->{done}->{passed}->{job_ids}->@*], [99994], 'passed jobs';
+    is_deeply [sort $json->{scheduled}->{none}->{job_ids}->@*], [99986, 99987, 99989, 99990, 99991, 99992],
       'scheduled jobs';
 
     subtest 'additional jobs for submission are pulled-in via SUBMISSION_ID' => sub {
@@ -348,12 +348,12 @@ subtest 'job statistics can be queried about the scheduled product' => sub {
         $t->get_ok("/api/v1/isos/job_stats?$params")->status_is(200);
         my $json = $t->tx->res->json;
         is_deeply [sort keys %$json], [DONE, SCHEDULED], 'expected states present';
-        is_deeply [sort keys %{$json->{done}}], [FAILED, INCOMPLETE, PASSED], 'expected results present';
-        is_deeply [sort @{$json->{done}->{passed}->{job_ids}}], [99764, 99994],
+        is_deeply [sort keys $json->{done}->%*], [FAILED, INCOMPLETE, PASSED], 'expected results present';
+        is_deeply [sort $json->{done}->{passed}->{job_ids}->@*], [99764, 99994],
           'passed jobs: job newer than sp with matching SUBMISSION_ID included';
-        is_deeply [sort @{$json->{done}->{failed}->{job_ids}}], [99988], 'failed jobs';
-        is_deeply [sort @{$json->{done}->{incomplete}->{job_ids}}], [99985], 'incomplete jobs';
-        is_deeply [sort @{$json->{scheduled}->{none}->{job_ids}}], [99986, 99987, 99989, 99990, 99991, 99992],
+        is_deeply [sort $json->{done}->{failed}->{job_ids}->@*], [99988], 'failed jobs';
+        is_deeply [sort $json->{done}->{incomplete}->{job_ids}->@*], [99985], 'incomplete jobs';
+        is_deeply [sort $json->{scheduled}->{none}->{job_ids}->@*], [99986, 99987, 99989, 99990, 99991, 99992],
           'scheduled jobs';
     };
 
@@ -365,13 +365,13 @@ subtest 'job statistics can be queried about the scheduled product' => sub {
         # without additional_jobs_by, default SUBMISSION_ID is used and doesn't match
         $t->get_ok("/api/v1/isos/job_stats?$params")->status_is(200);
         my $json = $t->tx->res->json;
-        is_deeply [sort @{$json->{done}->{passed}->{job_ids}}], [99994],
+        is_deeply [sort $json->{done}->{passed}->{job_ids}->@*], [99994],
           'job 99764 not included because SUBMISSION_ID does not match';
 
         # with additional_jobs_by=REQUEST_ID, REQUEST_ID matches
         $t->get_ok("/api/v1/isos/job_stats?$params&additional_jobs_by=REQUEST_ID")->status_is(200);
         $json = $t->tx->res->json;
-        is_deeply [sort @{$json->{done}->{passed}->{job_ids}}], [99764, 99994],
+        is_deeply [sort $json->{done}->{passed}->{job_ids}->@*], [99764, 99994],
           'passed jobs: job newer than sp with matching REQUEST_ID included via additional_jobs_by';
     };
 
@@ -388,15 +388,15 @@ subtest 'job statistics can be filtered by job groups' => sub {
     $jobs->find(99993)->update({state => DONE, result => PASSED, group_id => undef});
 
     $t->get_ok("/api/v1/isos/job_stats?$params")->status_is(200);
-    is_deeply [sort keys %{$t->tx->res->json->{done}}], [FAILED, INCOMPLETE, PASSED],
+    is_deeply [sort keys $t->tx->res->json->{done}->%*], [FAILED, INCOMPLETE, PASSED],
       'statistics include all jobs when no group filters are applied';
 
     $t->get_ok("/api/v1/isos/job_stats?$params&not_group_glob=Development*")->status_is(200);
-    is_deeply [sort keys %{$t->tx->res->json->{done}}], [FAILED, PASSED],
+    is_deeply [sort keys $t->tx->res->json->{done}->%*], [FAILED, PASSED],
       'negative group glob filters out development jobs but keeps ungrouped jobs';
 
     $t->get_ok("/api/v1/isos/job_stats?$params&group_glob=Development*")->status_is(200);
-    is_deeply [sort keys %{$t->tx->res->json->{done}}], [INCOMPLETE],
+    is_deeply [sort keys $t->tx->res->json->{done}->%*], [INCOMPLETE],
       'positive group glob includes only matching development jobs and excludes ungrouped jobs';
 
     $t->get_ok("/api/v1/isos/job_stats?$params&group_glob=NonExistent*")->status_is(200);
@@ -514,7 +514,7 @@ subtest 'jobs belonging to important builds are not cancelled by new iso post' =
     is $t->tx->res->json->{job}->{state}, 'scheduled', 'job in old important build still scheduled';
     $res = schedule_iso($t, {%iso, BUILD => '0093', _OBSOLETE => 1});
     $t->get_ok('/api/v1/jobs?state=scheduled');
-    my @jobs = @{$t->tx->res->json->{jobs}};
+    my @jobs = $t->tx->res->json->{jobs}->@*;
     lj;
     ok !grep({ $_->{settings}->{BUILD} =~ '009[2]' } @jobs), 'no jobs from intermediate, not-important build';
     is scalar @jobs, 21, 'only the important jobs, jobs from the current build and the important build are scheduled';
@@ -523,7 +523,7 @@ subtest 'jobs belonging to important builds are not cancelled by new iso post' =
     $schema->resultset('JobGroups')->find(1001)->comments->create({text => $tag, user_id => 99901});
     $res = schedule_iso($t, {%iso, BUILD => '0094', _OBSOLETE => 1});
     $t->get_ok('/api/v1/jobs?state=scheduled');
-    @jobs = @{$t->tx->res->json->{jobs}};
+    @jobs = $t->tx->res->json->{jobs}->@*;
     lj;
     ok grep({ $_->{settings}->{BUILD} eq '0091' } @jobs), 'we have jobs from important build 0091';
     ok grep({ $_->{settings}->{BUILD} eq '0093' } @jobs), 'we have jobs from important build 0093';
@@ -559,13 +559,13 @@ subtest 'specifying parameters twice' => sub {
 subtest 'build obsoletion/depriorization' => sub {
     $res = schedule_iso($t, {%iso, BUILD => '0095', _OBSOLETE => 1});
     $t->get_ok('/api/v1/jobs?state=scheduled')->status_is(200);
-    my @jobs = @{$t->tx->res->json->{jobs}};
+    my @jobs = $t->tx->res->json->{jobs}->@*;
     lj;
     ok !grep({ $_->{settings}->{BUILD} =~ '009[24]' } @jobs), 'recent non-important builds were obsoleted';
     is scalar @jobs, 31, 'current build and the important build are scheduled';
     $res = schedule_iso($t, {%iso, BUILD => '0096'});
     $t->get_ok('/api/v1/jobs?state=scheduled')->status_is(200);
-    @jobs = @{$t->tx->res->json->{jobs}};
+    @jobs = $t->tx->res->json->{jobs}->@*;
     lj;
     my @jobs_previous_build = grep { $_->{settings}->{BUILD} eq '0095' } @jobs;
     ok @jobs_previous_build, 'previous build was not obsoleted';
@@ -576,7 +576,7 @@ subtest 'build obsoletion/depriorization' => sub {
     my $job_at_prio_limit = $t->tx->res->json->{job_id};
     $res = schedule_iso($t, {%iso, BUILD => '0097', '_DEPRIORITIZEBUILD' => 1});
     $t->get_ok('/api/v1/jobs?state=scheduled')->status_is(200);
-    @jobs = @{$t->tx->res->json->{jobs}};
+    @jobs = $t->tx->res->json->{jobs}->@*;
     lj;
     @jobs_previous_build = grep { $_->{settings}->{BUILD} eq '0095' } @jobs;
     ok @jobs_previous_build, 'old build still in progress';
@@ -587,7 +587,7 @@ subtest 'build obsoletion/depriorization' => sub {
     my @jobs_0097 = grep { $_->{settings}->{BUILD} eq '0097' } @jobs;
     $res = schedule_iso($t, {%iso, BUILD => '0097', '_ONLY_OBSOLETE_SAME_BUILD' => 1, _OBSOLETE => 1});
     $t->get_ok('/api/v1/jobs?state=scheduled')->status_is(200);
-    @jobs = @{$t->tx->res->json->{jobs}};
+    @jobs = $t->tx->res->json->{jobs}->@*;
     lj;
     # jobs from previous build shouldn't be cancelled
     @jobs_previous_build = grep { $_->{settings}->{BUILD} eq '0095' } @jobs;
@@ -620,7 +620,7 @@ sub add_opensuse_test ($name, %settings) {
         product_id => 1
     };
     $param->{name} = $job_template_name if $job_template_name;
-    for my $machine (@{$settings{MACHINE}}) {
+    for my $machine ($settings{MACHINE}->@*) {
         $param->{machine} = {name => $machine};
         $schema->resultset('JobTemplates')->create($param);
     }
@@ -679,7 +679,7 @@ subtest 'Catch blocked_by cycles' => sub {
     # this kind of functional test makes it a little harder to verify data
     my %block_hash;
     my %id_hash;
-    for my $id (@{$res->json->{ids}}) {
+    for my $id ($res->json->{ids}->@*) {
         my $job = $schema->resultset('Jobs')->find($id)->to_hash;
         $block_hash{$job->{settings}->{TEST}} = $job->{blocked_by_id};
         $id_hash{$job->{id}} = $job->{settings}->{TEST};
@@ -726,7 +726,7 @@ subtest 'Handling different WORKER_CLASS in directly chained dependency chains' 
         my $res = schedule_iso($t, {%iso, _GROUP => 'opensuse test'});
         is $res->json->{count}, 0, 'none of the jobs has been scheduled';
         like $_->{error_messages}->[0], qr/chained-[cde] \(bar,baz\) does not match .* \(foo\)/, 'error reported'
-          for @{$res->json->{failed}};
+          for $res->json->{failed}->@*;
         $schema->txn_rollback;
     };
 };
@@ -751,11 +751,11 @@ for my $machine_separator (qw(@ :)) {
 
         my $res = schedule_iso($t, {%iso, _GROUP => 'opensuse test'});
         is $res->json->{count}, 7, '7 jobs scheduled';
-        my @newids = @{$res->json->{ids}};
+        my @newids = $res->json->{ids}->@*;
         my $newid = $newids[0];
 
         $t->get_ok('/api/v1/jobs');
-        my @jobs = @{$t->tx->res->json->{jobs}};
+        my @jobs = $t->tx->res->json->{jobs}->@*;
 
         my $server1_64 = find_job(\@jobs, \@newids, 'supportserver1', '64bit');
         my $server2_ipmi = find_job(\@jobs, \@newids, 'supportserver2', '64bit-ipmi');
@@ -797,11 +797,11 @@ subtest 'Create dependency for jobs on different machines - best match and log e
 
     my $res = schedule_iso($t, {%iso, _GROUP => 'opensuse test'});
     is $res->json->{count}, 6, '6 jobs scheduled';
-    my @newids = @{$res->json->{ids}};
+    my @newids = $res->json->{ids}->@*;
     my $newid = $newids[0];
 
     $t->get_ok('/api/v1/jobs');
-    my @jobs = @{$t->tx->res->json->{jobs}};
+    my @jobs = $t->tx->res->json->{jobs}->@*;
 
     my $install_ltp = find_job(\@jobs, \@newids, 'install_ltp', 'powerpc');
     my $use_ltp_64 = find_job(\@jobs, \@newids, 'use_ltp', '64bit');
@@ -846,11 +846,11 @@ subtest 'Create dependency for jobs on different machines - log error parents' =
 
     my $res = schedule_iso($t, {%iso, _GROUP => 'opensuse test'});
     is $res->json->{count}, 6, '6 jobs scheduled';
-    my @newids = @{$res->json->{ids}};
+    my @newids = $res->json->{ids}->@*;
     my $newid = $newids[0];
 
     $t->get_ok('/api/v1/jobs');
-    my @jobs = @{$t->tx->res->json->{jobs}};
+    my @jobs = $t->tx->res->json->{jobs}->@*;
 
     my $supportserver_ppc = find_job(\@jobs, \@newids, 'supportserver', 'ppc');
     my $supportserver_64 = find_job(\@jobs, \@newids, 'supportserver', '64bit');
@@ -900,7 +900,7 @@ subtest 'setting WORKER_CLASS and assigning default WORKER_CLASS' => sub {
     is $res->json->{count}, 10, '10 jobs scheduled';
 
     # check whether the assignment of the WORKER_CLASS had effect and that all other jobs still have the default applied
-    for my $job_id (@{$res->json->{ids}}) {
+    for my $job_id ($res->json->{ids}->@*) {
         my $job_settings = $jobs->find($job_id)->settings_hash;
         my $test_name = $job_settings->{TEST};
         my $actual_worker_class = $job_settings->{WORKER_CLASS};
@@ -942,8 +942,8 @@ subtest 'async flag' => sub {
     my $ok = 1;
     is $json->{status}, OpenQA::Schema::Result::ScheduledProducts::SCHEDULED, 'scheduled product marked as scheduled'
       or $ok = 0;
-    is scalar @{$json->{job_ids}}, 10, '10 jobs scheduled' or $ok = 0;
-    is scalar @{$json->{results}->{successful_job_ids}}, 10, 'all jobs successfully scheduled' or $ok = 0;
+    is scalar $json->{job_ids}->@*, 10, '10 jobs scheduled' or $ok = 0;
+    is scalar $json->{results}->{successful_job_ids}->@*, 10, 'all jobs successfully scheduled' or $ok = 0;
     is_deeply
       $json->{results}->{failed_job_info}->[0]->{error_messages},
       ['textmode@32bit has no child, check its machine placed or dependency setting typos'],
@@ -1015,7 +1015,7 @@ subtest '_SKIP_CHAINED_DEPS prevents scheduling parent tests' => sub {
     my %p = (%iso, _GROUP => 'opensuse test', TEST => 'child_test_1', _SKIP_CHAINED_DEPS => 1);
     my $json_res = schedule_iso($t, \%p)->json;
     is $json_res->{count}, 2, '2 jobs scheduled';
-    my %created_jobs = map { $jobs->find($_)->settings_hash->{TEST} => 1 } @{$json_res->{ids}};
+    my %created_jobs = map { $jobs->find($_)->settings_hash->{TEST} => 1 } $json_res->{ids}->@*;
     is_deeply \%created_jobs, {child_test_1 => 1, child_test_2 => 1}, 'only parallel parent scheduled'
       or always_explain \%created_jobs;
 
@@ -1024,7 +1024,7 @@ subtest '_SKIP_CHAINED_DEPS prevents scheduling parent tests' => sub {
     %p = (%iso, _GROUP => 'opensuse test', TEST => 'child_test_1', _SKIP_CHAINED_DEPS => 1, _INCLUDE_CHILDREN => 1);
     $json_res = schedule_iso($t, \%p)->json;
     is $json_res->{count}, 7, '7 jobs scheduled';
-    %created_jobs = map { $jobs->find($_)->settings_hash->{TEST} => 1 } @{$json_res->{ids}};
+    %created_jobs = map { $jobs->find($_)->settings_hash->{TEST} => 1 } $json_res->{ids}->@*;
     is_deeply \%created_jobs, \%expected_jobs, 'only parallel parent and (nested) children scheduled'
       or always_explain \%created_jobs, $json_res;
 
@@ -1033,7 +1033,7 @@ subtest '_SKIP_CHAINED_DEPS prevents scheduling parent tests' => sub {
         %p = (%iso, _GROUP => 'opensuse test', TEST => 'child_test_7', _SKIP_CHAINED_DEPS => 1, _INCLUDE_CHILDREN => 1);
         $json_res = schedule_iso($t, \%p)->json;
         is $json_res->{count}, 2, '2 jobs scheduled';
-        %created_jobs = map { $jobs->find($_)->settings_hash->{TEST} => 1 } @{$json_res->{ids}};
+        %created_jobs = map { $jobs->find($_)->settings_hash->{TEST} => 1 } $json_res->{ids}->@*;
         is_deeply \%created_jobs, \%expected_jobs, 'parallel parent scheduled with its parallel child'
           or always_explain \%created_jobs, $json_res;
     };
@@ -1042,7 +1042,7 @@ subtest '_SKIP_CHAINED_DEPS prevents scheduling parent tests' => sub {
         %p = (scheduled_product_clone_id => $json_res->{scheduled_product_id}, TEST => 'child_test_3', FOO => 'bar');
         $json_res = schedule_iso($t, \%p)->json;
         my @expected_tests = map { "child_test_$_" } 3 .. 7;
-        %created_jobs = map { my $j = $jobs->find($_); $j->TEST => $j } @{$json_res->{ids}};
+        %created_jobs = map { my $j = $jobs->find($_); $j->TEST => $j } $json_res->{ids}->@*;
         my @created_tests = sort keys %created_jobs;
         is $_->settings_hash->{FOO}, 'bar', 'directly specified parameter added as job setting of ' . $_->id
           for values %created_jobs;
@@ -1206,7 +1206,7 @@ subtest 'version matching with "*"' => sub {
         $schema->txn_begin;
         my $res = create_product_and_schedule_iso('15.7:PR-*', '15.7:PR-0815', \@job_template_params);
         like $res->{notes}->[0], qr/no products.*"15\.7:PR-0815".*globbing/, 'note present' or always_explain $res;
-        is @{$res->{successful_job_ids}}, 1, 'job successfully scheduled' or return;
+        is $res->{successful_job_ids}->@*, 1, 'job successfully scheduled' or return;
         ok my $job = $jobs->find($res->{successful_job_ids}->[0]), 'job created' or return;
         is $job->VERSION, '15.7:PR-0815', 'job scheduled with full version';
         $schema->txn_rollback;
@@ -1214,7 +1214,7 @@ subtest 'version matching with "*"' => sub {
     subtest 'a single "*" can be used to match all versions' => sub {
         $schema->txn_begin;
         my $res = create_product_and_schedule_iso('*', 'foobar', \@job_template_params);
-        is @{$res->{successful_job_ids}}, 1, 'job successfully scheduled';
+        is $res->{successful_job_ids}->@*, 1, 'job successfully scheduled';
         like $res->{notes}->[0], qr/no products.*"foobar".*globbing/, 'note present' or always_explain $res;
         is $res->{notes}->[0], 'no products found for version "foobar", considering globbing via "*"', 'note present'
           or always_explain $res;
@@ -1225,7 +1225,7 @@ subtest 'version matching with "*"' => sub {
 subtest 'no templates found for product' => sub {
     $schema->txn_begin;
     my $res = create_product_and_schedule_iso('*', 'foobar', undef, [404]);
-    is @{$res->{successful_job_ids}}, 0, 'no jobs scheduled';
+    is $res->{successful_job_ids}->@*, 0, 'no jobs scheduled';
     is $res->{notes}, undef, 'no notes present';
     like $res->{error}, qr/no templates.*opensuse-\*-DVD-i586/, 'error contains considered product'
       or always_explain $res;

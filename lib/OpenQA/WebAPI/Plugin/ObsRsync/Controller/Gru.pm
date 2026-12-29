@@ -43,7 +43,7 @@ sub index ($self) {
         4 * $helper->queue_limit,
         {tasks => ['obs_rsync_run'], states => ['active', 'inactive']});
 
-    for my $job (@{$results->{jobs}}) {
+    for my $job ($results->{jobs}->@*) {
         $jobs{$job->{id}} = _extend_job_info($job);
     }
 
@@ -111,7 +111,7 @@ sub run ($self) {
         {tasks => ['obs_rsync_run'], states => ['active', 'inactive']});
 
     my $has_active_job = 0;
-    for my $job (@{$results->{jobs}}) {
+    for my $job ($results->{jobs}->@*) {
 
         # uncoverable branch true
         if ($job->{args} && ($job->{args}[0]->{project} eq $project)) {    # uncoverable statement

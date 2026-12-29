@@ -28,7 +28,7 @@ sub _task_delete_needles ($app, $minion_job, $args) {
     my $needle_ids = $args->{needle_ids};
 
     my (@errors, %to_remove);
-    my @removed_ids = @{$minion_job->info->{notes}->{removed_ids} || []};
+    my @removed_ids = $minion_job->info->{notes}->{removed_ids} || []->@*;
     my %removed = map { $_ => 1 } @removed_ids;
     for my $needle_id (@$needle_ids) {
         next if $removed{$needle_id};
@@ -41,7 +41,7 @@ sub _task_delete_needles ($app, $minion_job, $args) {
               };
             next;
         }
-        push @{$to_remove{$needle->directory->path}}, $needle;
+        push $to_remove{$needle->directory->path}->@*, $needle;
     }
 
     $signal_guard->retry(0);

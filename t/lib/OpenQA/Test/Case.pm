@@ -34,7 +34,7 @@ sub login ($self, $test, $username) {
     my $sessions = $app->sessions;
     my $c = $app->build_controller;
     my $name = $sessions->cookie_name;
-    return 0 unless my $cookie = (grep { $_->name eq $name } @{$test->ua->cookie_jar->all})[0];
+    return 0 unless my $cookie = (grep { $_->name eq $name } $test->ua->cookie_jar->all->@*)[0];
 
     # Hack the existing session cookie and add a user to pretend we logged in
     $c->req->cookies($cookie);

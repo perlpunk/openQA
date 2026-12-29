@@ -104,7 +104,7 @@ subtest 'add product' => sub() {
     is +(shift @cells)->get_text(), 'DVD', 'flavor';
     is +(shift @cells)->get_text(), 'i586', 'arch';
 
-    is @{$driver->find_elements('//button[@title="Edit"]', 'xpath')}, 3, '3 edit buttons/media before';
+    is $driver->find_elements('//button[@title="Edit"]', 'xpath')->@*, 3, '3 edit buttons/media before';
 
     is $driver->find_element_by_xpath('//input[@value="New medium"]')->click(), 1, 'new medium';
 
@@ -116,11 +116,11 @@ subtest 'add product' => sub() {
     (shift @fields)->send_keys('13');    # version
     (shift @fields)->send_keys('DVD');    # flavor
     (shift @fields)->send_keys('arm19');    # arch
-    is scalar @{$driver->find_child_elements($elem, '//textarea', 'xpath')}, 1, '1 textarea';
+    is scalar $driver->find_child_elements($elem, '//textarea', 'xpath')->@*, 1, '1 textarea';
 
     is $driver->find_element_by_xpath('//button[@title="Add"]')->click(), 1, 'added';
     wait_for_ajax;
-    is @{$driver->find_elements('//button[@title="Edit"]', 'xpath')}, 4, '4 edit buttons/media afterwards';
+    is $driver->find_elements('//button[@title="Edit"]', 'xpath')->@*, 4, '4 edit buttons/media afterwards';
 
     # check the distri name will be lowercase after added a new one
     is $driver->find_element_by_xpath('//input[@value="New medium"]')->click(), 1, 'new medium';
@@ -139,7 +139,7 @@ subtest 'add product' => sub() {
 
     is $driver->find_element_by_xpath('//button[@title="Add"]')->click(), 1, 'added';
     wait_for_ajax;
-    is @{$driver->find_elements('//button[@title="Edit"]', 'xpath')}, 5, '5 edit buttons/media afterwards';
+    is $driver->find_elements('//button[@title="Edit"]', 'xpath')->@*, 5, '5 edit buttons/media afterwards';
 };
 
 subtest 'add machine' => sub() {
@@ -165,7 +165,7 @@ subtest 'add machine' => sub() {
     is +(shift @cells)->get_text(), 'qemu', 'backend';
     is +(shift @cells)->get_text(), "LAPTOP=1\nQEMUCPU=qemu64", 'cpu';
 
-    is @{$driver->find_elements('//button[@title="Edit"]', 'xpath')}, 3, '3 edit buttons before';
+    is $driver->find_elements('//button[@title="Edit"]', 'xpath')->@*, 3, '3 edit buttons before';
 
     is $driver->find_element_by_xpath('//input[@value="New machine"]')->click(), 1, 'new machine';
 
@@ -181,7 +181,7 @@ subtest 'add machine' => sub() {
     is $driver->find_element_by_xpath('//button[@title="Add"]')->click(), 1, 'added';
     wait_for_ajax;
 
-    is @{$driver->find_elements('//button[@title="Edit"]', 'xpath')}, 4, '4 edit buttons afterwards';
+    is $driver->find_elements('//button[@title="Edit"]', 'xpath')->@*, 4, '4 edit buttons afterwards';
 };
 
 subtest 'add test suite' => sub() {
@@ -210,7 +210,7 @@ subtest 'add test suite' => sub() {
     is $cells[0 * $column_count + 2]->get_text(), '', 'description';
     is $cells[1 * $column_count + 0]->get_text(), 'advanced_kde', 'name (2nd row)';
     is $cells[1 * $column_count + 2]->get_text(), 'See kde for simple test', 'description (2nd row)';
-    is scalar @{$driver->find_elements('//button[@title="Edit"]', 'xpath')}, 7, '7 edit buttons before';
+    is scalar $driver->find_elements('//button[@title="Edit"]', 'xpath')->@*, 7, '7 edit buttons before';
 
     # search (settings taken into account, cleared when adding new row)
     my $search_input = $driver->find_element('.dt-search input');
@@ -238,7 +238,7 @@ subtest 'add test suite' => sub() {
 
     is $driver->find_element_by_xpath('//button[@title="Add"]')->click(), 1, 'added';
     wait_for_ajax;
-    is @{$driver->find_elements('//button[@title="Edit"]', 'xpath')},
+    is $driver->find_elements('//button[@title="Edit"]', 'xpath')->@*,
       2, '2 edit buttons afterwards (for row matching previously entered filter and submitted row)';
 
     # clear admin table search
@@ -507,7 +507,7 @@ subtest 'edit job templates' => sub() {
         my $form = $driver->find_element_by_id('editor-form');
         ok $form->is_displayed(), 'editor form is shown by default';
         ok $form->child('.progress-indication')->is_hidden(), 'spinner is hidden';
-        is scalar @{$driver->find_elements('Test new medium as part of this group', 'link_text')},
+        is scalar $driver->find_elements('Test new medium as part of this group', 'link_text')->@*,
           0, 'link to add a new medium (via legacy editor) not shown';
         my $yaml = $driver->execute_script('return editor.getValue();');
         like $yaml, qr/products:\s*{}.*scenarios:\s*{}/s, 'default YAML was fetched' or always_explain $yaml;
@@ -581,8 +581,8 @@ subtest 'edit job templates' => sub() {
       or always_explain $result->get_text();
 
     # Legacy UI is hidden and no longer available
-    is scalar @{$driver->find_elements('toggle-yaml-editor', 'id')}, 0, 'editor toggle not present';
-    is scalar @{$driver->find_elements('media', 'id')}, 0, 'media editor not present';
+    is scalar $driver->find_elements('toggle-yaml-editor', 'id')->@*, 0, 'editor toggle not present';
+    is scalar $driver->find_elements('media', 'id')->@*, 0, 'media editor not present';
 
     # More changes on top of the previous ones
     $yaml .= "    - advanced_kde_high_prio:\n";

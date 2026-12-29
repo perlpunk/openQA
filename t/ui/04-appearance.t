@@ -106,7 +106,7 @@ subtest 'Invalid parameters are rejected' => sub {
 };
 
 sub cookie_for ($name) {
-    (grep { $_->name eq $name } @{$t->ua->cookie_jar->all})[0];
+    (grep { $_->name eq $name } $t->ua->cookie_jar->all->@*)[0];
 }
 
 subtest 'Preferences are stored in cookies that outlive the login session' => sub {
@@ -114,7 +114,7 @@ subtest 'Preferences are stored in cookies that outlive the login session' => su
     cmp_ok $max_age, '>', 2 * ONE_DAY, 'theme cookie outlives the login session';
     is cookie_for('seasonal_decorations')->max_age, $max_age, 'seasonal_decorations cookie has the same lifetime';
     my $jar = $t->ua->cookie_jar;
-    my @appearance = grep { $_->name =~ /^(?:theme|seasonal_decorations)$/ } @{$jar->all};
+    my @appearance = grep { $_->name =~ /^(?:theme|seasonal_decorations)$/ } $jar->all->@*;
     $jar->empty;
     $jar->add($_) for @appearance;
     ok !cookie_for('mojolicious'), 'session cookie is gone';

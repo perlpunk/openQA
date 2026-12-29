@@ -320,7 +320,7 @@ sub check_textmode_test ($test_row) {
         my $text = $_->get_text;
         $text =~ s/\s+\d+\b//g;    # strip restart counter
         $text;
-    } @{$driver->find_elements('#content tbody tr')};
+    } $driver->find_elements('#content tbody tr')->@*;
     is_deeply \@job_rows, [$test_row], 'only the textmode job is present' or always_explain \@job_rows;
 }
 
@@ -385,16 +385,16 @@ subtest 'filtering by distri' => sub {
 subtest 'filtering does not reveal old jobs' => sub {
     $driver->get('/tests/overview?arch=&result=failed&distri=opensuse&version=13.1&build=0091&groupid=1001');
     is $driver->find_element('#summary .text-bg-danger')->get_text(), '1', 'filtering for failures gives only one job';
-    is scalar @{$driver->find_elements('#res-99946')}, 1, 'textmode job still shown';
-    is scalar @{$driver->find_elements('#res-99920')}, 0, 'and old kde job not revealed';
+    is scalar $driver->find_elements('#res-99946')->@*, 1, 'textmode job still shown';
+    is scalar $driver->find_elements('#res-99920')->@*, 0, 'and old kde job not revealed';
 
     $driver->get('/tests/overview?arch=&failed_modules=zypper_up&distri=opensuse&version=13.1&build=0091&groupid=1001');
     is $driver->find_element('#summary .text-bg-danger')->get_text(),
       '1', 'filtering for failed modules works for latest job';
-    is scalar @{$driver->find_elements('#res-99946')}, 1, 'textmode job matches failed modules filter';
+    is scalar $driver->find_elements('#res-99946')->@*, 1, 'textmode job matches failed modules filter';
 
     $driver->get('/tests/overview?arch=&failed_modules=bar&distri=opensuse&version=13.1&build=0091&groupid=1001');
-    is scalar @{$driver->find_elements('#summary .text-bg-danger')}, 0,
+    is scalar $driver->find_elements('#summary .text-bg-danger')->@*, 0,
       'filtering for failed modules does not reveal old job';
 };
 
@@ -702,9 +702,9 @@ subtest 'add comments' => sub {
         $driver->get('/tests/overview?build=0048&distri=opensuse&version=Factory&groupid=1001');
         ok wait_for_element(selector => '[name=jobid_td_99938] .label_comment'),
           'the one job that matched the TODO filter has a comment';
-        is @{$driver->find_elements('.status[class*="fa-"].fa-solid.fa-circle')}, 3,
+        is $driver->find_elements('.status[class*="fa-"].fa-solid.fa-circle')->@*, 3,
           'more than one job displayed without TODO filter';
-        is @{$driver->find_elements('.label_comment')}, 1,
+        is $driver->find_elements('.label_comment')->@*, 1,
           'only the one job that matched with the TODO filter has a comment';
     };
 };

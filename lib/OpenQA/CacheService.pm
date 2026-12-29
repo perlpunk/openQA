@@ -48,7 +48,7 @@ sub startup ($self) {
     my $min_free_percentage = $global_settings->{CACHE_MIN_FREE_PERCENTAGE};
 
     # commands
-    push @{$self->commands->namespaces}, 'OpenQA::CacheService::Command';
+    push $self->commands->namespaces->@*, 'OpenQA::CacheService::Command';
 
     # Allow for very quiet tests
     $self->hook(

@@ -139,7 +139,7 @@ sub parse_errors ($self) { $self->{_parse_errors} }
 sub is_local_worker ($self) {
     my $local = $self->{_local};
     return $local if defined $local;
-    for my $host_url (@{$self->webui_hosts}) {
+    for my $host_url ($self->webui_hosts->@*) {
         return $self->{_local} = 0 unless is_host_local(Mojo::URL->new($host_url)->host // $host_url);
     }
     return $self->{_local} = 1;

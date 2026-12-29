@@ -225,7 +225,7 @@ sub compute_build_results (
             key => $build->{key},
             build => $buildnr,
             version => $version,
-            version_count => scalar keys %{$versions_per_build{$buildnr}},
+            version_count => scalar keys $versions_per_build{$buildnr}->%*,
         );
         init_job_figures(\%jr);
         init_job_figures($jr{children}->{$_->id} = {}) for @$children;

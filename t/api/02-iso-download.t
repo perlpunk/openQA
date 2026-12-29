@@ -152,7 +152,7 @@ $rsp = schedule_iso($t, {%params, ISO_URL => 'http://localhost/failure.iso'});
 is $rsp->json->{count}, $expected_job_count;
 my $gru = job_gru($rsp->json->{ids}->[0]);
 
-foreach my $j (@{$rsp->json->{ids}}) {
+foreach my $j ($rsp->json->{ids}->@*) {
     my $ret = get_job($j);
     is $ret->{state}, 'scheduled';
     is $ret->{result}, 'none', 'Job has no result';
@@ -160,7 +160,7 @@ foreach my $j (@{$rsp->json->{ids}}) {
 
 $gru_tasks->search({id => $gru})->single->fail;
 
-foreach my $j (@{$rsp->json->{ids}}) {
+foreach my $j ($rsp->json->{ids}->@*) {
     my $ret = get_job($j);
     is $ret->{state}, 'done';
     like $ret->{result}, qr/incomplete|skipped/, 'Job skipped/incompleted';
@@ -173,7 +173,7 @@ sub get_gru_tasks ($job_ids) {
         foreach my $gru_dependency (@gru_dependencies) {
             my $gru_id = $gru_dependency->gru_task->id;
             if ($gru_task_ids{$gru_id}) {
-                push @{$gru_task_ids{$gru_id}}, $job_id;
+                push $gru_task_ids{$gru_id}->@*, $job_id;
                 next;
             }
             $gru_task_ids{$gru_id} = [$job_id];
@@ -197,7 +197,7 @@ subtest 'create one download task when there is HDD_1_URL in isos post command' 
     my $gru_task_ids = get_gru_tasks($rsp->json->{ids});
     is scalar(keys %$gru_task_ids), 1, 'only one download task was created';
     my @value = values %$gru_task_ids;
-    is scalar(@{$value[0]}), $expected_job_count, 'ten job were blocked by the same download task';
+    is scalar($value[0]->@*), $expected_job_count, 'ten job were blocked by the same download task';
     check_download_asset('download asset was created',
         ['http://localhost/test.qcow2', [locate_asset('hdd', 'test.qcow2', mustexist => 0)], 0]);
 };
@@ -235,10 +235,10 @@ subtest 'create one download task when test suites have different destinations' 
     my @gru_task_ids = keys %$gru_dep_tasks;
     is scalar(@gru_task_ids), 1, 'only one download task was created';
     my $gru_task_id = $gru_task_ids[0];
-    is scalar(@{$gru_dep_tasks->{$gru_task_id}}), 10, 'all jobs are blocked when specifying HDD_1_URL in command line';
+    is scalar($gru_dep_tasks->{$gru_task_id}->@*), 10, 'all jobs are blocked when specifying HDD_1_URL in command line';
     my $args = $gru_tasks->find($gru_task_id)->args;
     is $args->[0], 'http://localhost/test.qcow2', 'the url was correct';
-    my @destinations = sort @{$args->[1]};
+    my @destinations = sort $args->[1]->@*;
     is_deeply \@destinations,
       [
         locate_asset('hdd', 'test.qcow2', mustexist => 0),
@@ -258,7 +258,7 @@ subtest 'download task only blocks the related job when test suites have differe
     my $gru_dep_tasks = get_gru_tasks($rsp->json->{ids});
     my @gru_task_ids = keys %$gru_dep_tasks;
     is scalar(@gru_task_ids), 1, 'only one download task was created';
-    is scalar(@{$gru_dep_tasks->{$gru_task_ids[0]}}), 3, 'one download task was created and it blocked 3 jobs';
+    is scalar($gru_dep_tasks->{$gru_task_ids[0]}->@*), 3, 'one download task was created and it blocked 3 jobs';
 };
 
 subtest 'placeholder expansions work with _URL-derived settings' => sub {

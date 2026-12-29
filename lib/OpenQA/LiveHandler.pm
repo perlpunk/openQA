@@ -33,7 +33,7 @@ sub startup ($self) {
     $self->sessions->encrypted(1) if $self->sessions->can('encrypted');
 
     # Some plugins are shared between openQA micro services
-    push @{$self->plugins->namespaces}, 'OpenQA::LiveHandler::Plugin', 'OpenQA::Shared::Plugin';
+    push $self->plugins->namespaces->@*, 'OpenQA::LiveHandler::Plugin', 'OpenQA::Shared::Plugin';
     $self->plugin('SharedHelpers');
     $self->plugin('CSRF');
     $self->plugin('Gru');    # to invoke $job->cancel() when stopping developer session

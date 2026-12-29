@@ -141,7 +141,7 @@ subtest 'rescheduled ISO shown after rescheduling' => sub {
     $driver->find_element('#scheduled-products .dt-search input')->send_keys('foo');
     wait_until(
         sub {
-            scalar @{$driver->find_child_elements($table, './tbody/tr[./td[text() = "whatever.iso"]]', 'xpath')} == 0;
+            scalar $driver->find_child_elements($table, './tbody/tr[./td[text() = "whatever.iso"]]', 'xpath')->@* == 0;
         },
         'scheduled products filtered out',
     );

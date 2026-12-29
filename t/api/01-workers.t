@@ -684,7 +684,7 @@ subtest 'unused worker and host activity reporting' => sub {
       = $jobs->create({TEST => 'active-test', state => 'done', result => 'passed', assigned_worker_id => $active->id});
     $j_new->update({t_finished => $recent_str});
     my $ids = sub ($url) {
-        [map { $_->{id} } @{$t->get_ok($url)->status_is(200)->tx->res->json->{workers}}]
+        [map { $_->{id} } $t->get_ok($url)->status_is(200)->tx->res->json->{workers}->@*]
     };
 
     is_deeply $ids->('/api/v1/workers?unused_days=14'), [900, 902], 'only workers without recent jobs are unused';
@@ -699,7 +699,7 @@ subtest 'unused worker and host activity reporting' => sub {
       'unreserved and unused_days filters are combined';
 
     my %last = map { $_->{id} => $_->{last_job_finished} }
-      @{$t->get_ok('/api/v1/workers?include_activity=1')->status_is(200)->tx->res->json->{workers}};
+      $t->get_ok('/api/v1/workers?include_activity=1')->status_is(200)->tx->res->json->{workers}->@*;
     is $last{900}, time2str('%Y-%m-%dT%H:%M:%SZ', $now - 20 * 86400, 'UTC'), 'last_job_finished of stale worker';
     is $last{901}, time2str('%Y-%m-%dT%H:%M:%SZ', $now - 2 * 86400, 'UTC'), 'last_job_finished of active worker';
     ok exists $last{902} && !defined $last{902}, 'last_job_finished is null for worker without finished jobs';
@@ -730,7 +730,7 @@ subtest 'unused worker and host activity reporting' => sub {
     is $res->{hosts}{'stale-host'}{is_idle}, 1, 'stale host is idle within 14 days';
 
     $t->get_ok('/api/v1/worker_hosts?limit=1&offset=1')->status_is(200);
-    is_deeply [keys %{$t->tx->res->json->{hosts}}], ['never-host'], 'hosts are paged alphabetically';
+    is_deeply [keys $t->tx->res->json->{hosts}->%*], ['never-host'], 'hosts are paged alphabetically';
     ok $t->tx->res->headers->link, 'pagination links are set';
 
     for my $param (qw(days=0 days=-1 limit=0 offset=-1)) {

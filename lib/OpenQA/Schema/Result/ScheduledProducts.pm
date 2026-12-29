@@ -257,7 +257,7 @@ sub _create_jobs_in_database ($self, $jobs, $failed_job_info, $skip_chained_deps
     # remember ids of created parents
     my %job_ids_by_test_machine;    # key: "TEST@MACHINE", value: "array of job ids"
 
-    for my $settings (@{$jobs || []}) {
+    for my $settings ($jobs || []->@*) {
         # create a new job with these parameters and count if successful, do not send job notifies yet
         $schema->svp_begin('try_create_job_from_settings');
         try {
@@ -269,7 +269,7 @@ sub _create_jobs_in_database ($self, $jobs, $failed_job_info, $skip_chained_deps
             push @created_jobs, $job;
             my $j_id = $job->id;
             $job_ids_by_test_machine{_job_ref($settings)} //= [];
-            push @{$job_ids_by_test_machine{_job_ref($settings)}}, $j_id;
+            push $job_ids_by_test_machine{_job_ref($settings)}->@*, $j_id;
             $self->_create_download_lists(\%tmp_downloads, $download_list, $j_id);
             $schema->svp_release('try_create_job_from_settings');
         }
@@ -301,7 +301,7 @@ sub _create_jobs_in_database ($self, $jobs, $failed_job_info, $skip_chained_deps
     $_->calculate_blocked_by for @created_jobs;
     my %downloads = map {
         $_ => [
-            [keys %{$tmp_downloads{$_}->{destination}}], $tmp_downloads{$_}->{do_extract},
+            [keys $tmp_downloads{$_}->{destination}->%*], $tmp_downloads{$_}->{do_extract},
             $tmp_downloads{$_}->{blocked_job_id}]
     } keys %tmp_downloads;
     my $gru = OpenQA::App->singleton->gru;
@@ -719,8 +719,8 @@ sub _create_dependencies_for_parents ($self, $job, $created_jobs, $deptype, $par
             die 'There is a cycle in the dependencies of ' . $job->TEST;
         }
         if ($deptype eq OpenQA::JobDependencies::Constants::DIRECTLY_CHAINED) {
-            $worker_classes //= join ',', @{$job_settings->all_values_sorted($job->id, 'WORKER_CLASS')};
-            my $parent_worker_classes = join ',', @{$job_settings->all_values_sorted($parent, 'WORKER_CLASS')};
+            $worker_classes //= join ',', $job_settings->all_values_sorted($job->id, 'WORKER_CLASS')->@*;
+            my $parent_worker_classes = join ',', $job_settings->all_values_sorted($parent, 'WORKER_CLASS')->@*;
             if ($worker_classes ne $parent_worker_classes) {
                 my $test_name = $job->TEST;
                 die "Worker class of $test_name ($worker_classes) does not match the worker class of its "
@@ -756,7 +756,7 @@ sub _create_download_lists ($self, $tmp_downloads, $download_list, $job_id) {
                 blocked_job_id => [$job_id]};
             next;
         }
-        push @{$download_info->{blocked_job_id}}, $job_id;
+        push $download_info->{blocked_job_id}->@*, $job_id;
         $download_info->{destination}->{$destination_path} = 1
           unless ($download_info->{destination}->{$destination_path});
     }

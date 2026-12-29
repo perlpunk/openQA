@@ -72,7 +72,7 @@ sub list ($self) {
     my $reserved_param = $validation->param('reserved');
     my $condition
       = defined $reserved_param
-      ? {id => {($reserved_param ? '-in' : '-not_in') => [keys %{$workers->active_reservations}]}}
+      ? {id => {($reserved_param ? '-in' : '-not_in') => [keys $workers->active_reservations->%*]}}
       : {};
     my @paged = $workers->search($condition, {rows => $limit + 1, offset => $offset, order_by => 'id'})->all;
     pop @paged if my $has_more = @paged > $limit;

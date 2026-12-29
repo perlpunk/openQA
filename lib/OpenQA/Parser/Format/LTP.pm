@@ -23,7 +23,7 @@ sub parse ($self, $json) {
     $self->generated_tests_extra->add(OpenQA::Parser::Result::LTP::Environment->new($decoded_json->{environment}))
       if $decoded_json->{environment};
 
-    foreach my $res (@{$decoded_json->{results}}) {
+    foreach my $res ($decoded_json->{results}->@*) {
         my $result = dclone $res;
         my $t_name = $res->{test_fqn};
         $t_name =~ s/:/_/g;
@@ -56,7 +56,7 @@ sub parse ($self, $json) {
         $details->{text} = $text_fn;
         $details->{title} = $t_name;
 
-        push @{$result->{details}}, $details;
+        push $result->{details}->@*, $details;
 
         $self->_add_output(
             {

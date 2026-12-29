@@ -190,19 +190,19 @@ sub query ($self) {
     my %json = (total_count => 0, results => \%results);
     my $perl_module_results = $self->_search_perl_modules($keywords, $cap);
     return undef unless ref $perl_module_results eq 'ARRAY';
-    $json{total_count} += @{$perl_module_results};
-    $cap -= @{$perl_module_results};
+    $json{total_count} += $perl_module_results->@*;
+    $cap -= $perl_module_results->@*;
     $results{code} = $perl_module_results;
     return $self->render(json => {data => \%json}) if $cap <= 0;
 
     my $job_module_results = $self->_search_job_modules($keywords, $cap);
-    $json{total_count} += @{$job_module_results};
-    $cap -= @{$job_module_results};
+    $json{total_count} += $job_module_results->@*;
+    $cap -= $job_module_results->@*;
     $results{modules} = $job_module_results;
     return $self->render(json => {data => \%json}) if $cap <= 0;
 
     my $job_template_results = $self->_search_job_templates($keywords, $cap);
-    $json{total_count} += @{$job_template_results};
+    $json{total_count} += $job_template_results->@*;
     $results{templates} = $job_template_results;
 
     $self->render(json => {data => \%json});

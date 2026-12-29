@@ -22,7 +22,7 @@ $t->ua(OpenQA::Client->new(apikey => 'ARTHURKEY01', apisecret => 'EXCALIBUR')->i
 $t->app($app);
 
 $t->get_ok('/admin/workers.json');
-my %workers = %{$t->tx->res->json->{workers}};
+my %workers = $t->tx->res->json->{workers}->%*;
 is 2, scalar(keys %workers), '2 workers seen';
 
 $t->app->schema->resultset('Workers')->update({t_seen => DateTime->now(time_zone => 'UTC')});

@@ -28,7 +28,7 @@ foreach my $proj (sort keys %params) {
     my $ident = $proj;
     $ident =~ s/\W//g;    # remove special characters to refer UI, the same way as in template
 
-    my ($dt, $repo, $parent, $builds_text, $test_id, $test_result) = @{$params{$proj}};
+    my ($dt, $repo, $parent, $builds_text, $test_id, $test_result) = $params{$proj}->@*;
     my $projfull = $parent ? "$parent|$proj" : $proj;
 
     # navigate to page and mock AJAX requests
@@ -94,7 +94,7 @@ foreach my $proj (sort keys %params) {
             {method => 'POST', url => '/admin/obs_rsync/BatchedProj/dirty_status'},
             {url => '/admin/obs_rsync/BatchedProj/dirty_status'},
         );
-        wait_until(sub { scalar @{$driver->execute_script('return window.ajaxRequests;')} == @expected_requests },
+        wait_until(sub { scalar $driver->execute_script('return window.ajaxRequests;')->@* == @expected_requests },
             'all ajax requests recorded');
         my $actual_requests = $driver->execute_script('return window.ajaxRequests;');
         is_deeply $actual_requests, \@expected_requests, 'ajax requests done as expected'

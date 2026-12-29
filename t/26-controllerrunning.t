@@ -54,7 +54,7 @@ subtest streaming => sub {
     my $id = Mojo::IOLoop->stream($stream);
     my $log = Mojo::Log->new;
     my $app = Mojolicious->new(log => $log);
-    push @{$app->plugins->namespaces}, 'OpenQA::Shared::Plugin';
+    push $app->plugins->namespaces->@*, 'OpenQA::Shared::Plugin';
     $app->plugin('SharedHelpers');
 
     subtest textfile => sub {

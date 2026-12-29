@@ -31,7 +31,7 @@ sub startup ($self) {
     $self->moniker('openqa_webapi');
 
     # Some plugins are shared between openQA micro services
-    push @{$self->plugins->namespaces}, 'OpenQA::Shared::Plugin';
+    push $self->plugins->namespaces->@*, 'OpenQA::Shared::Plugin';
     $self->plugin('SharedHelpers');
 
     # Provide help to users early to prevent failing later on misconfigurations
@@ -95,7 +95,7 @@ sub startup ($self) {
     $app->sessions->encrypted(1) if $app->sessions->can('encrypted');
 
     # commands
-    push @{$self->commands->namespaces}, 'OpenQA::WebAPI::Command';
+    push $self->commands->namespaces->@*, 'OpenQA::WebAPI::Command';
 
     # add actions before dispatching page
     $self->hook(

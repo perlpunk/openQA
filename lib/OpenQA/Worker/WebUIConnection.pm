@@ -461,7 +461,7 @@ sub send_status_delayed ($self) {
 
     my $interval = $self->calculate_status_update_interval;
     if (my $reason = ($self->{_last_worker_status} // {})->{reason}) {
-        my $for = @{$worker->settings->webui_hosts} > 1 ? sprintf(" for web UI '%s'", $self->webui_host) : '';
+        my $for = $worker->settings->webui_hosts->@* > 1 ? sprintf(" for web UI '%s'", $self->webui_host) : '';
         log_warning "$HEALTH_CHECK_WARNING: $reason - checking again$for in $interval s";
     }
     $self->{_send_status_timer} = Mojo::IOLoop->timer($interval, sub { $self->send_status });

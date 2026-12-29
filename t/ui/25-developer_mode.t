@@ -240,7 +240,7 @@ subtest 'state shown when connected' => sub {
     fake_message_from_ws_connection(connecting_message('<b>custom plain hint</b>'));
     element_hidden('#developer-vnc-notice');
     element_visible('#developer-connection-hint-notice', qr/<b>custom plain hint<\/b>/);
-    is scalar @{$driver->find_elements('#developer-connection-hint-notice b')}, 0,
+    is scalar $driver->find_elements('#developer-connection-hint-notice b')->@*, 0,
       'custom hint plain text is not rendered as HTML elements';
 
     fake_message_from_ws_connection(connecting_message(''));

@@ -75,14 +75,14 @@ sub create_job_archive ($job, $category = 'all') {
             $zip->addTree($res_dir, 'testresults/');
         }
         elsif ($category eq 'resultfiles') {
-            for my $file (@{$job->test_resultfile_list}) {
+            for my $file ($job->test_resultfile_list->@*) {
                 my $full_path = path($res_dir)->child($file);
                 $zip->addFile($full_path->to_string, "testresults/$file") if -e $full_path;
             }
         }
         elsif ($category eq 'ulogs') {
             my $ulogs_dir = path($res_dir)->child('ulogs');
-            for my $file (@{$job->test_uploadlog_list}) {
+            for my $file ($job->test_uploadlog_list->@*) {
                 my $full_path = $ulogs_dir->child($file);
                 $zip->addFile($full_path->to_string, "testresults/ulogs/$file") if -e $full_path;
             }

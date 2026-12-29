@@ -82,7 +82,7 @@ sub create_or_update_job_template ($job_templates, $group_id, $args) {
         if (my $error_msg = validate_settings_for_submission($args->{settings}, OpenQA::App->singleton->config)) {
             return {error => $error_msg};
         }
-        foreach my $key (sort keys %{$args->{settings}}) {
+        foreach my $key (sort keys $args->{settings}->%*) {
             my $setting = $job_template_settings->find(
                 {
                     job_template_id => $job_template_id,

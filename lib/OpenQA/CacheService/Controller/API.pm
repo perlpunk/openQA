@@ -64,7 +64,7 @@ sub enqueue ($self) {
     return $self->render(json => {error => 'No lock defined'}, status => 400)
       unless defined(my $lock = $data->{lock});
 
-    $self->app->log->debug("Requested [$task] Args: @{$args} Lock: $lock");
+    $self->app->log->debug("Requested [$task] Args: $args->@* Lock: $lock");
 
     my $prio = $data->{priority} // ($DEFAULT_PRIO_BY_TASK{$task} // 0);
     my $id = $self->minion->enqueue($task => $args => {notes => {lock => $lock}, priority => $prio});

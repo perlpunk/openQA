@@ -285,7 +285,7 @@ sub _limit_screenshots ($job, $args) {
     for (my $i = $min_id; $i <= $max_id; $i += $screenshots_per_batch) {
         log_debug "Removing screenshot batch $i";
         $unused_screenshots_query->execute($i, min($max_id, $i + $screenshots_per_batch - 1));
-        $screenshot_deletion->delete_screenshot(@$_) for @{$unused_screenshots_query->fetchall_arrayref};
+        $screenshot_deletion->delete_screenshot(@$_) for $unused_screenshots_query->fetchall_arrayref->@*;
     }
 }
 
@@ -367,7 +367,7 @@ sub _build_important_conditions ($schema, $job) {
     my %important_builds_with_version;
     my %important_builds_without_version;
     for my $job_group ($job_groups->all) {
-        my ($important_builds_with_version, $important_builds_without_version) = @{$job_group->important_builds};
+        my ($important_builds_with_version, $important_builds_without_version) = $job_group->important_builds->@*;
         $important_builds_with_version{$_} = 1 for @$important_builds_with_version;
         $important_builds_without_version{$_} = 1 for @$important_builds_without_version;
     }

@@ -65,7 +65,7 @@ sub parse ($self, $TAP) {
         # Ensure that text files are going to be written
         # With the content that is relevant
         my $data = {%$result, %$details};
-        push @{$self->steps->{details}}, $data;
+        push $self->steps->{details}->@*, $data;
         $self->_add_output(
             {
                 file => $t_filename,

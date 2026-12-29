@@ -232,7 +232,7 @@ sub _find_expired_jobs ($self, $keep_in_days, $keep_important_in_days, $preserve
     # note: As we use this function also for the homeless group (with id=null), we can't use $self->jobs, but
     #       need to add it directly.
     my $jobs = $self->result_source->schema->resultset('Jobs');
-    my ($important_builds_with_version, $important_builds_without_version) = @{$self->important_builds};
+    my ($important_builds_with_version, $important_builds_without_version) = $self->important_builds->@*;
     my @group_cond = ('me.group_id' => $self->id);
     my @not_important_cond = (
         TAG_ID_COLUMN, => {-not_in => $important_builds_with_version},
@@ -313,7 +313,7 @@ sub limit_results_and_logs ($self, $preserved_important_jobs_out = undef, $dry =
     #       candidate linking it; a dry run keeps the links, so pass the already processed candidates to match that.
     #       The first pass removes its jobs with their screenshot links via cascading deletion, hence start with those.
     my @results_processed = keys %deleted_in_first_pass;
-    for my $job (@{$filter_archived->($self->find_jobs_with_expired_results($preserved))}) {
+    for my $job ($filter_archived->($self->find_jobs_with_expired_results($preserved))->@*) {
         next if $deleted_in_first_pass{$job->id};
         my ($results_bytes, $screenshots_bytes) = $job->delete_results($dry, \@results_processed);
         $stats{results_bytes} += $results_bytes;
@@ -383,13 +383,13 @@ sub to_template ($self) {
     }
 
     # Split off defaults
-    foreach my $arch (sort keys %{$group{scenarios}}) {
+    foreach my $arch (sort keys $group{scenarios}->%*) {
         $group{defaults}{$arch}{priority} = $self->default_priority;
         my $default_machine
-          = (sort { $machines{$arch}->{$b} <=> $machines{$arch}->{$a} or $b cmp $a } keys %{$machines{$arch}})[0];
+          = (sort { $machines{$arch}->{$b} <=> $machines{$arch}->{$a} or $b cmp $a } keys $machines{$arch}->%*)[0];
         $group{defaults}{$arch}{machine} = $default_machine;
 
-        foreach my $product (sort keys %{$group{scenarios}->{$arch}}) {
+        foreach my $product (sort keys $group{scenarios}->{$arch}->%*) {
             my @scenarios;
             _remove_test_suite_defaults($product, $default_machine, $arch, \%group, \%test_suites, \@scenarios);
         }
@@ -399,7 +399,7 @@ sub to_template ($self) {
 }
 
 sub _remove_test_suite_defaults ($product, $default_machine, $arch, $group, $test_suites, $scenarios) {
-    foreach my $test_suite (@{$group->{scenarios}->{$arch}->{$product}}) {
+    foreach my $test_suite ($group->{scenarios}->{$arch}->{$product}->@*) {
         foreach my $name (sort keys %$test_suite) {
             my $attr = $test_suite->{$name};
             if ($attr->{machine} eq $default_machine) {
@@ -449,7 +449,7 @@ sub _parse_job_template_products ($yaml_products_for_arch, $yaml_defaults_for_ar
     $yaml_defaults, $job_template_names)
 {
     foreach my $product_name (sort keys %$yaml_products_for_arch) {
-        foreach my $spec (@{$yaml_products_for_arch->{$product_name}}) {
+        foreach my $spec ($yaml_products_for_arch->{$product_name}->@*) {
             # Get testsuite, machine, prio and job template settings from YAML data
             my $testsuite_name;
             my $job_template_name;
@@ -473,7 +473,7 @@ sub _parse_job_template_products ($yaml_products_for_arch, $yaml_defaults_for_ar
                     $testsuite_name = $attr->{testsuite};
                 }
                 if ($attr->{settings}) {
-                    %$settings = (%{$settings // {}}, %{$attr->{settings}});
+                    %$settings = ($settings // {}->%*, $attr->{settings}->%*);
                 }
                 if (defined $attr->{description}) {
                     $description = $attr->{description};
@@ -506,7 +506,7 @@ sub _parse_job_template_products ($yaml_products_for_arch, $yaml_defaults_for_ar
 sub _parse_job_template_machines ($machine_names, $job_template_names, $scenario) {
     my ($arch, $product_name, $job_template_name, $testsuite_name, $description)
       = @$scenario{qw(arch product_name job_template_name testsuite_name description)};
-    foreach my $machine_name (@{$machine_names}) {
+    foreach my $machine_name ($machine_names->@*) {
         my $job_template_key
           = $arch . $product_name . $machine_name . ($testsuite_name // '') . ($job_template_name // '');
         if ($job_template_names->{$job_template_key}) {
@@ -541,7 +541,7 @@ sub expand_yaml ($self, $job_template_names) {
                 settings => $spec->{settings},
                 length $spec->{description} ? (description => $spec->{description}) : (),
             }};
-        push @{$result->{scenarios}->{$spec->{arch}}->{$spec->{product_name}}}, {%$scenario,};
+        push $result->{scenarios}->{$spec->{arch}}->{$spec->{product_name}}->@*, {%$scenario,};
         $result->{products}->{$spec->{product_name}} = $spec->{product_spec};
     }
     return dump_yaml($result);

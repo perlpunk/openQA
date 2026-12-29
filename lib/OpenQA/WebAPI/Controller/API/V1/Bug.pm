@@ -132,7 +132,7 @@ sub create ($self) {
     my $bug = $schema->resultset('Bugs')->find({bugid => $bugid});
     return $self->render(json => {error => 1}) if $bug;
 
-    $bug = $schema->resultset('Bugs')->create({bugid => $bugid, %{$self->get_bug_values}});
+    $bug = $schema->resultset('Bugs')->create({bugid => $bugid, $self->get_bug_values->%*});
     $self->emit_event('openqa_bug_create', {id => $bug->id, bugid => $bug->bugid, fromapi => 1});
     $self->render(json => {id => $bug->id});
 }

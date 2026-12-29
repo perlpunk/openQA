@@ -246,7 +246,7 @@ subtest 'overrides, downloads and Git clones' => sub {
     my $download = $downloads[-1];
     is_deeply [sort keys %$download], ['http://localhost/missing.qcow2'], 'download of missing asset enqueued';
     like $download->{'http://localhost/missing.qcow2'}->[0], qr{/hdd/missing\.qcow2$}, 'download target is the image';
-    is_deeply [map { "$_" } values %{$clones[-1]}], ['https://github.com/os-autoinst/os-autoinst-distri-example.git'],
+    is_deeply [map { "$_" } values $clones[-1]->%*], ['https://github.com/os-autoinst/os-autoinst-distri-example.git'],
       'clone of custom CASEDIR enqueued';
 };
 

@@ -90,7 +90,7 @@ subtest 'offline status' => sub {
 # without loggin we hide properties of worker
 $driver->get('/admin/workers/1');
 $driver->title_is('openQA: Worker localhost:1', 'on worker 1');
-is scalar @{$driver->find_elements('h3', 'css')}, 1, 'table properties hidden';
+is scalar $driver->find_elements('h3', 'css')->@*, 1, 'table properties hidden';
 
 $driver->find_element_by_link_text('Login')->click();
 # we're back on the worker page
@@ -190,7 +190,7 @@ subtest 'script timeout scales with the TimeLimit factor' => sub {
 
 $driver->find_element('tr#worker_1 .worker a')->click();
 $driver->title_is('openQA: Worker localhost:1', 'on worker 1');
-is scalar @{$driver->find_elements('#content h3', 'css')}, 2, 'table properties shown';
+is scalar $driver->find_elements('#content h3', 'css')->@*, 2, 'table properties shown';
 like $driver->find_element_by_xpath('//body')->get_text(), qr/JOBTOKEN token99963/, 'token for 99963';
 
 # previous jobs table

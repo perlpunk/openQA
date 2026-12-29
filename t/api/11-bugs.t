@@ -27,7 +27,7 @@ subtest 'Properties' => sub {
     $t->put_ok('/api/v1/bugs/2', form => {title => 'foobar', existing => 1})->status_is(404, 'Bug #2 not yet existing');
     $t->get_ok('/api/v1/bugs/1')->json_is('/title', 'foobar', 'Bug has correct title');
     is_deeply
-      [sort keys %{$t->tx->res->json}],
+      [sort keys $t->tx->res->json->%*],
       [qw(assigned assignee bugid existing id open priority refreshed resolution status t_created t_updated title)],
       'All expected columns exposed';
 };
@@ -60,9 +60,9 @@ subtest 'Created since' => sub {
     my $now = time;
     my $delta = $now - $update_time + 500;
     $t->get_ok("/api/v1/bugs?created_since=$delta");
-    is scalar(keys %{$t->tx->res->json->{bugs}}), 3, "All reported bugs with delta $delta";
+    is scalar(keys $t->tx->res->json->{bugs}->%*), 3, "All reported bugs with delta $delta";
     $t->get_ok('/api/v1/bugs?created_since=100');
-    is scalar(keys %{$t->tx->res->json->{bugs}}), 2, 'Only the latest bugs';
+    is scalar(keys $t->tx->res->json->{bugs}->%*), 2, 'Only the latest bugs';
 };
 
 subtest 'server-side limit has precedence over user-specified limit' => sub {

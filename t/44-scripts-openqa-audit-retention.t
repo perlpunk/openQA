@@ -147,7 +147,7 @@ sub run_report (@args) {
 
 sub json_report () {
     my $json = Cpanel::JSON::XS->new->decode(run_report('--format', 'json'));
-    return $json, {map { $_->{name} => $_ } (@{$json->{job_groups}}, @{$json->{parent_groups}})};
+    return $json, {map { $_->{name} => $_ } ($json->{job_groups}->@*, $json->{parent_groups}->@*)};
 }
 
 subtest 'usage' => sub {
@@ -183,7 +183,7 @@ qr/'group inheriting forever important results' \(parent \Q$forever_parent_id\E 
 };
 
 sub ineffective_of ($records, $name) {
-    return [sort @{$records->{$name}->{ineffective}}];
+    return [sort $records->{$name}->{ineffective}->@*];
 }
 
 subtest 'limits not shorter than the deletion before them are ineffective' => sub {
@@ -258,10 +258,10 @@ subtest 'json output' => sub {
         keep_important_jobs_in_days => 1000,
       },
       'configuration defaults reported';
-    is scalar @{$json->{job_groups}}, $group_count, 'all job groups reported';
-    is scalar @{$json->{parent_groups}}, $parent_count, 'all parent groups reported';
+    is scalar $json->{job_groups}->@*, $group_count, 'all job groups reported';
+    is scalar $json->{parent_groups}->@*, $parent_count, 'all parent groups reported';
 
-    my ($inheriting) = grep { $_->{name} eq 'group inheriting equal log and result limits' } @{$json->{job_groups}};
+    my ($inheriting) = grep { $_->{name} eq 'group inheriting equal log and result limits' } $json->{job_groups}->@*;
     is $inheriting->{kind}, 'group', 'kind reported';
     is_deeply $inheriting->{parent}, {id => $parent_with_own_limits->id, name => 'parent with own retention limits'},
       'parent group reported';
@@ -270,9 +270,9 @@ subtest 'json output' => sub {
     is_deeply $inheriting->{settings}->{keep_jobs_in_days}, {value => 400, source => 'parent'},
       'job limit inherited from parent';
 
-    my ($without_parent) = grep { $_->{name} eq 'group without own or parent limits' } @{$json->{job_groups}};
+    my ($without_parent) = grep { $_->{name} eq 'group without own or parent limits' } $json->{job_groups}->@*;
     is $without_parent->{parent}, undef, 'group without parent reported';
-    my $reported_parents = grep { $_->{kind} eq 'parent' } @{$json->{parent_groups}};
+    my $reported_parents = grep { $_->{kind} eq 'parent' } $json->{parent_groups}->@*;
     is $reported_parents, $parent_count, 'parent groups tagged';
 
     like $out, qr/"keep_results_in_days"\s*:\s*21\b/, 'retention values reported as numbers';

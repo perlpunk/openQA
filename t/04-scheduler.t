@@ -397,8 +397,8 @@ subtest 'assignment of multiple jobs and handling missing response from ws serve
     my $scheduler = OpenQA::Scheduler::Model::Jobs->singleton;
     my @params = ($schema, $worker, $worker->id, \@jobs, undef, \@job_ids);
     throws_ok { $scheduler->_assign_jobs(@params) } qr/failed.*websocket/i, 'missing response from ws server handled';
-    is_deeply [sort @{$sent->{ids}}], \@job_ids, 'job IDs present' or always_explain $sent;
-    is_deeply [sort keys %{$sent->{data}}], \@job_ids, 'job data present' or always_explain $sent;
+    is_deeply [sort $sent->{ids}->@*], \@job_ids, 'job IDs present' or always_explain $sent;
+    is_deeply [sort keys $sent->{data}->%*], \@job_ids, 'job data present' or always_explain $sent;
     is $sent->{assigned_worker_id}, $worker->id, 'worker ID present' or always_explain $sent;
 };
 
@@ -540,7 +540,7 @@ subtest 'job grab (successful assignment)' => sub {
     $job_ref->{settings}->{JOBTOKEN} = $grabbed->{settings}->{JOBTOKEN};
     is_deeply $grabbed->{settings}, $job_ref->{settings}, 'settings correct';
     ok !$grabbed->{t_started}, 'job start timestamp not present as job is not started';
-    is scalar(@{$rjobs_before}) + 1, scalar(@{$rjobs_after}), 'number of running jobs';
+    is scalar($rjobs_before->@*) + 1, scalar($rjobs_after->@*), 'number of running jobs';
     is $rjobs_after->[-1]->{assigned_worker_id}, 1, 'assigned worker set';
 
     $grabbed = job_get($job->id);
@@ -603,7 +603,7 @@ subtest 'setting job to done' => sub {
     ok !$job->settings_hash->{JOBTOKEN}, 'job token not present after job done';
 
     $current_jobs = list_jobs(result => PASSED);
-    is scalar @{$current_jobs}, 1, 'there is one passed job listed';
+    is scalar $current_jobs->@*, 1, 'there is one passed job listed';
 };
 
 subtest 'set_prio' => sub {
@@ -919,8 +919,8 @@ subtest 'parallel cluster does not split across tagged and untagged workers' => 
     $job2->{matching_workers}
       = OpenQA::Scheduler::Model::Jobs::_matching_workers($job2, [$ws5, $ws6], {}, \$has_matching2,
         $active_reservations);
-    is_deeply [map { $_->id } @{$job1->{matching_workers}}], [$ws5->id], 'job without tag only matches untagged worker';
-    is_deeply [map { $_->id } @{$job2->{matching_workers}}], [$ws5->id], 'job without tag only matches untagged worker';
+    is_deeply [map { $_->id } $job1->{matching_workers}->@*], [$ws5->id], 'job without tag only matches untagged worker';
+    is_deeply [map { $_->id } $job2->{matching_workers}->@*], [$ws5->id], 'job without tag only matches untagged worker';
     my @cluster = ($job1, $job2);
     my $picked_slots = OpenQA::Scheduler::WorkerSlotPicker->new(\@cluster)->pick_slots_with_common_worker_host;
     is_deeply $picked_slots, [], 'cluster requiring 2 slots cannot run because host3 only has 1 untagged slot';

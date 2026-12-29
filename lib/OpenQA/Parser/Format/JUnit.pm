@@ -17,7 +17,7 @@ sub _add_single_result ($self, @args) {
 }
 
 sub _add_result ($self, @args) {
-    my %opts = ref $args[0] eq 'HASH' ? %{$args[0]} : @args;
+    my %opts = ref $args[0] eq 'HASH' ? $args[0]->%* : @args;
     return $self->_add_single_result(@args) unless $self->include_results && $opts{name};
 
     my $name = $opts{name};
@@ -36,7 +36,7 @@ sub _add_result ($self, @args) {
 sub parse ($self, $xml) {
     confess 'No XML given/loaded' unless $xml;
     my $dom = Mojo::DOM->new($xml);
-    confess 'Failed parsing XML' if @{$dom->tree} <= 2;
+    confess 'Failed parsing XML' if $dom->tree->@* <= 2;
 
     my %status_map = (success => 'ok', skipped => 'missing', error => 'unknown', failure => 'fail');
     for my $ts ($dom->find('testsuite')->each) {
@@ -103,7 +103,7 @@ sub parse ($self, $xml) {
             $details->{text} = $text_fn;
             $details->{title} = $tc->{name};
 
-            push @{$result->{details}}, $details;
+            push $result->{details}->@*, $details;
 
             $self->_add_output(
                 {

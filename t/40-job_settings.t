@@ -195,7 +195,7 @@ subtest '_DROP_SETTINGS' => sub {
     );
 
     for my $case (@cases) {
-        my $settings = {%{$case->{input}}};
+        my $settings = {$case->{input}->%*};
         if ($case->{finalize}) {
             my ($err) = OpenQA::JobSettings::finalize_job_settings($settings, []);
             is $err, undef, "$case->{desc}: no finalize error";

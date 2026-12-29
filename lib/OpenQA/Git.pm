@@ -109,8 +109,8 @@ sub commit ($self, $args = undef) {
     # stage changes
     for my $cmd (qw(add rm)) {
         next unless $args->{$cmd};
-        push @files, @{$args->{$cmd}};
-        $self->_run_cmd([$cmd, @{$args->{$cmd}}], {croak => "Unable to $cmd via Git"});
+        push @files, $args->{$cmd}->@*;
+        $self->_run_cmd([$cmd, $args->{$cmd}->@*], {croak => "Unable to $cmd via Git"});
     }
 
     # commit changes

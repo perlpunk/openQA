@@ -460,20 +460,20 @@ subtest 'Changing priority' => sub {
 my $product = 'open-*.SUSE1';
 my $yaml = {};
 my $schema_filename = 'JobTemplates-01.yaml';
-is_deeply scalar @{$t->app->validate_yaml($yaml, $schema_filename, 1)}, 2, 'Empty YAML is an error'
+is_deeply scalar $t->app->validate_yaml($yaml, $schema_filename, 1)->@*, 2, 'Empty YAML is an error'
   or always_explain dump_yaml($yaml);
 $yaml->{scenarios}{x86_64}{$product} = ['spam', 'eggs'];
 is_deeply $t->app->validate_yaml($yaml, $schema_filename, 1), ['/products: Missing property.'], 'No products defined'
   or always_explain dump_yaml($yaml);
 $yaml->{products}{$product} = {version => '42.1', flavor => 'DVD'};
 is_deeply
-  @{$t->app->validate_yaml($yaml, $schema_filename, 1)}[0],
+  $t->app->validate_yaml($yaml, $schema_filename, 1)->@*[0],
   "/products/$product/distri: Missing property.", 'No distri specified'
   or always_explain dump_yaml($yaml);
 $yaml->{products}{$product}{distri} = 'sle';
 delete $yaml->{products}{$product}{flavor};
 is_deeply
-  @{$t->app->validate_yaml($yaml, $schema_filename, 1)}[0],
+  $t->app->validate_yaml($yaml, $schema_filename, 1)->@*[0],
   "/products/$product/flavor: Missing property.", 'No flavor specified'
   or always_explain dump_yaml($yaml);
 $yaml->{products}{$product}{flavor} = 'DVD';
@@ -484,7 +484,7 @@ is_deeply
   or always_explain dump_yaml($yaml);
 $yaml->{products}{$product}{distribution} = 'sle';
 is_deeply
-  @{$t->app->validate_yaml($yaml, $schema_filename, 1)}[0],
+  $t->app->validate_yaml($yaml, $schema_filename, 1)->@*[0],
   "/products/$product: Properties not allowed: distribution.", 'Invalid product property specified'
   or always_explain dump_yaml($yaml);
 delete $yaml->{products}{$product}{distribution};
@@ -675,7 +675,7 @@ subtest 'Conflicts' => sub {
 my $template = {};
 subtest 'Schema handling' => sub {
     for my $schema_filename (undef, 'NoSuchSchema', '../test.yaml', '/home/test.yaml', 'NoSuchSchema.yaml') {
-        is_deeply scalar @{$t->app->validate_yaml($yaml, $schema_filename, 1)},
+        is_deeply scalar $t->app->validate_yaml($yaml, $schema_filename, 1)->@*,
           1, 'Validating with schema ' . ($schema_filename // 'undefined') . ' is an error'
           or always_explain dump_yaml($yaml);
     }
@@ -717,14 +717,14 @@ subtest 'Schema handling' => sub {
 my %form = (schema => $schema_filename, template => dump_yaml($template));
 $t->post_ok('/api/v1/job_templates_scheduling/' . $opensuse->id, form => \%form)->status_is(400);
 my $json = $t->tx->res->json;
-my @errors = ref($json->{error}) eq 'ARRAY' ? sort { $a->{path} cmp $b->{path} } @{$json->{error}} : ();
+my @errors = ref($json->{error}) eq 'ARRAY' ? sort { $a->{path} cmp $b->{path} } $json->{error}->@* : ();
 is $json->{error_status}, 400, 'posting invalid YAML (schema validation fails) template results in error';
 my @e = ({path => '/products', message => 'Missing property.'}, {path => '/scenarios', message => 'Missing property.'});
 is_deeply \@errors, \@e, 'validation error messages returned' or always_explain $json;
 $form{template} = '}{';
 $t->post_ok('/api/v1/job_templates_scheduling/' . $opensuse->id, form => \%form)->status_is(400);
 $json = $t->tx->res->json;
-@errors = ref($json->{error}) eq 'ARRAY' ? sort { $a->{path} cmp $b->{path} } @{$json->{error}} : ();
+@errors = ref($json->{error}) eq 'ARRAY' ? sort { $a->{path} cmp $b->{path} } $json->{error}->@* : ();
 is $json->{error_status}, 400, 'posting invalid YAML (broken syntax) template results in error';
 like join('', @errors), qr/.*line.*column.*\}\{.*/is, 'parsing error messages returned' or always_explain $json;
 
@@ -969,7 +969,7 @@ subtest 'Create and modify groups with YAML' => sub {
         $t->post_ok('/api/v1/isos', form => \%new_isos_post_params)->status_is(200, 'ISO posted');
         return always_explain $t->tx->res->body unless $t->success;
         my $jobs = $schema->resultset('Jobs');
-        my %tests = map { $_ => $jobs->find($_)->settings_hash->{NAME} } @{$t->tx->res->json->{ids}};
+        my %tests = map { $_ => $jobs->find($_)->settings_hash->{NAME} } $t->tx->res->json->{ids}->@*;
         is_deeply
           [sort values %tests],
           ['00099982-opensuse-13.1-DVD-i586-foobar@64bit', '00099983-opensuse-13.1-DVD-i586-foobar_eggs@64bit',],
@@ -1019,7 +1019,7 @@ subtest 'Create and modify groups with YAML' => sub {
         $job_templates_mock->redefine(create_or_update_job_template => sub { die 'pretend something is wrong' });
         $t->post_ok("/api/v1/job_templates_scheduling/$job_group_id3", form => \%form);
         $t->status_is(500);
-        my $error = join '', @{$t->tx->res->json->{error} // []};
+        my $error = join '', $t->tx->res->json->{error} // []->@*;
         like $error, qr/internal server error/is, 'only generic server error logged';
         unlike $error, qr/pretend something is wrong/, 'concrete error not logged';
         like shift @logged_errors, qr/pretend something is wrong at/, 'concrete error logged';
@@ -1095,13 +1095,13 @@ subtest 'References' => sub {
 
     $t->get_ok("/api/v1/job_templates_scheduling/$job_group_id4");
     # Prepare expected result
-    @{$yaml->{scenarios}{ppc64}{'opensuse-13.1-DVD-ppc64'}} = qw(spam eggs);
+    $yaml->{scenarios}{ppc64}{'opensuse-13.1-DVD-ppc64'}->@* = qw(spam eggs);
     is_deeply load_yaml(string => $t->tx->res->json),
       $yaml, 'Added group with references should be reflected in the database'
       || always_explain $t->tx->res->body;
 
     # Event reflects changes to the YAML
-    @{$yaml->{scenarios}{ppc64}{'opensuse-13.1-DVD-ppc64'}} = qw(spam foobar);
+    $yaml->{scenarios}{ppc64}{'opensuse-13.1-DVD-ppc64'}->@* = qw(spam foobar);
     $t->post_ok(
         "/api/v1/job_templates_scheduling/$job_group_id4",
         form => {
@@ -1188,7 +1188,7 @@ subtest 'Staging' => sub {
             test_suite_name => 'RAID1',
             flavor => ''
         })->status_is(200);
-    for my $json (@{$t->tx->res->json->{JobTemplates}}) {
+    for my $json ($t->tx->res->json->{JobTemplates}->@*) {
         is_deeply
           $json->{settings},
           [

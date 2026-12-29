@@ -150,7 +150,7 @@ subtest 'retentions for job in database and job results are effective' => sub {
     $job->children->create({child_job_id => $parallel_job->id, dependency => PARALLEL});
     $job->create_result_dir;
     $group->discard_changes;
-    is_deeply [map { $_->id } @{$group->find_expired_jobs}], [], 'job not considered expired (only results)';
+    is_deeply [map { $_->id } $group->find_expired_jobs->@*], [], 'job not considered expired (only results)';
     $group->limit_results_and_logs;
     $group->discard_changes;
     my $result_dir = $job->result_dir;
@@ -158,7 +158,7 @@ subtest 'retentions for job in database and job results are effective' => sub {
     ok !-d $result_dir, "result dir '$result_dir' no longer exists";
 
     $group->update({keep_jobs_in_days => 4});
-    is_deeply [map { $_->id } @{$group->find_expired_jobs}], [$job->id], 'job considered expired';
+    is_deeply [map { $_->id } $group->find_expired_jobs->@*], [$job->id], 'job considered expired';
     $group->limit_results_and_logs;
     $group->discard_changes;
     is $jobs->search({id => $parallel_job->id})->count, 1, 'dependent job still there';
@@ -177,7 +177,7 @@ subtest 'new "null" job group uses configured default group limits' => sub {
 
 subtest 'finding expired jobs' => sub {
     my $find_expired_jobs = sub () {
-        [sort map { $_->TEST } @{$new_job_group->find_expired_jobs}]
+        [sort map { $_->TEST } $new_job_group->find_expired_jobs->@*]
     };
     my $two_days_old = time2str('%Y-%m-%d %H:%M:%S', time - ONE_DAY * 3, 'UTC');
     my $four_days_old = time2str('%Y-%m-%d %H:%M:%S', time - ONE_DAY * 4, 'UTC');

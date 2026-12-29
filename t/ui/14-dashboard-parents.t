@@ -79,7 +79,7 @@ $driver->get($baseurl . '?limit_builds=20');
 wait_for_ajax_and_animations;
 
 # test expanding/collapsing
-is scalar @{$driver->find_elements('opensuse', 'link_text')}, 0, 'link to child group collapsed (in the first place)';
+is scalar $driver->find_elements('opensuse', 'link_text')->@*, 0, 'link to child group collapsed (in the first place)';
 $driver->find_element_by_link_text('Build0091')->click();
 my $element = $driver->find_element_by_link_text('opensuse');
 ok $element->is_displayed(), 'link to child group expanded';
@@ -108,14 +108,14 @@ $driver->find_element_by_link_text('Build0091')->click();
 ok $driver->find_element('#group1_build13_1-0091 .h4 a')->is_hidden(), 'link to child group collapsed';
 
 # check same name group within different parent group
-isnt scalar @{$driver->find_elements('opensuse', 'link_text')}, 0, "child group 'opensuse' in 'Test parent'";
+isnt scalar $driver->find_elements('opensuse', 'link_text')->@*, 0, "child group 'opensuse' in 'Test parent'";
 
 # back to home and go to another parent group overview
 $driver->find_element_by_class('navbar-brand')->click();
 wait_for_ajax(msg => 'wait until job group results show up');
 $driver->find_element_by_link_text('Test parent 2')->click();
 wait_for_ajax_and_animations;
-isnt scalar @{$driver->find_elements('opensuse', 'link_text')}, 0, "child group 'opensuse' in 'Test parent 2'";
+isnt scalar $driver->find_elements('opensuse', 'link_text')->@*, 0, "child group 'opensuse' in 'Test parent 2'";
 
 # test filtering for nested groups
 subtest 'filtering subgroups' => sub {
@@ -136,8 +136,8 @@ subtest 'filtering subgroups' => sub {
     $url .= '?group=Test%20parent%20%2F%20.*%20test%24';
     $url .= '&default_expanded=1&limit_builds=30&time_limit_days=140&interval=';
     is $driver->get_current_url, $url, 'URL parameters for filter are correct';
-    is scalar @{$driver->find_elements('opensuse', 'link_text')}, 0, "child group 'opensuse' filtered out";
-    isnt scalar @{$driver->find_elements('opensuse test', 'link_text')}, 0, "child group 'opensuse test' present'";
+    is scalar $driver->find_elements('opensuse', 'link_text')->@*, 0, "child group 'opensuse' filtered out";
+    isnt scalar $driver->find_elements('opensuse test', 'link_text')->@*, 0, "child group 'opensuse test' present'";
 };
 
 my $test_parent = $parent_groups->find({name => 'Test parent'});

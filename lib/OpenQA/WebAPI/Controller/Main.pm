@@ -68,7 +68,7 @@ sub dashboard_build_results ($self) {
             );
 
             my $build_results_for_group = $build_results->{build_results};
-            if (@{$build_results_for_group}) {
+            if ($build_results_for_group->@*) {
                 push @results, $build_results;
                 $total_jobs_seen += $build_results->{total_jobs};
             }
@@ -114,7 +114,7 @@ sub _render_group_feed ($self, $group, $build_results, $children = []) {
           : "Build$build";
         # Build the link for the result. A single Build can contain multiple distris, but only one version
         my $link = $self->url_for('tests_overview')->query(
-            distri => [sort keys %{$build_res->{distris}}],
+            distri => [sort keys $build_res->{distris}->%*],
             version => $version,
             build => $build,
             groupid => \@group_ids,

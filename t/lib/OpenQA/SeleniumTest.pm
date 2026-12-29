@@ -87,7 +87,7 @@ sub start_driver ($mojoport) {
         $ENV{PATH} = join ':', $ENV{PATH}, qw(/usr/lib64/chromium);
         $opts{custom_args} = '--log-path=t/log_chromedriver';
         unless ($ENV{NOT_HEADLESS}) {
-            push @{$opts{extra_capabilities}{$_}{args}}, qw(--headless --disable-gpu --no-sandbox)
+            push $opts{extra_capabilities}{$_}{args}->@*, qw(--headless --disable-gpu --no-sandbox)
               for @chrome_option_keys;
         }
         my $startup_timeout = OpenQA::Test::TimeLimit::scale_timeout($ENV{OPENQA_SELENIUM_TEST_STARTUP_TIMEOUT} // 10);
@@ -117,14 +117,14 @@ sub start_driver ($mojoport) {
 #  * to reliably load a page, switch to the new tab and use $driver->get($url)
 #  * see 33-developer_mode.t for an example
 sub open_new_tab ($url = 'about:blank') {
-    my %old_handles = map { $_ => 1 } @{$_DRIVER->get_window_handles()};
+    my %old_handles = map { $_ => 1 } $_DRIVER->get_window_handles()->@*;
     $url = $url ? qq{"$url"} : '"about:blank"';
     $_DRIVER->execute_script("window.open($url);");
 
     my $new_handle;
     wait_until(
         sub {
-            ($new_handle) = grep { !$old_handles{$_} } @{$_DRIVER->get_window_handles()};
+            ($new_handle) = grep { !$old_handles{$_} } $_DRIVER->get_window_handles()->@*;
             return defined $new_handle;
         },
         'new window handle created',
@@ -265,7 +265,7 @@ sub element_visible ($selector, $like = undef, $unlike = undef, $test_descriptio
         timeout => $opts{timeout} // 2,
         check_interval => $opts{check_interval},
         description => $test_description // ($selector . ' visible'));
-    is scalar @{$_DRIVER->find_elements($selector)}, 1, $selector . ' present exactly once';
+    is scalar $_DRIVER->find_elements($selector)->@*, 1, $selector . ' present exactly once';
     return unless $element;
 
     # assert the element's text
@@ -297,7 +297,7 @@ sub element_hidden ($selector, $test_description = undef, %opts) {
         timeout => $opts{timeout} // 2,
         check_interval => $opts{check_interval},
         description => $test_description // ($selector . ' hidden'));
-    is scalar @{$_DRIVER->find_elements($selector)}, 1, $selector . ' present exactly once';
+    is scalar $_DRIVER->find_elements($selector)->@*, 1, $selector . ' present exactly once';
 }
 
 # asserts that an element is not part of the page
@@ -364,7 +364,7 @@ sub wait_until_element_gone ($selector, $description = undef, $timeout = undef, 
     try {
         $res = wait_until(
             sub {
-                return scalar(@{$_DRIVER->find_elements($selector)}) == 0;
+                return scalar($_DRIVER->find_elements($selector)->@*) == 0;
             },
             $description // ($selector . ' gone'),
             $timeout,

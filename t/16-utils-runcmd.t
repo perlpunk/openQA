@@ -393,7 +393,7 @@ subtest 'OpenQA::Git signal handling' => sub {
             throws_ok { $git->commit({add => ['file.txt'], message => 'test'}) }
             qr{OpenQA::Error::Cmd: Unable to commit}, 'git commit fails';
             for my $i (0 .. $#expected) {
-                like "@{$executed[$i]}", $expected[$i], "executed git command $i like expected";
+                like "$executed[$i]->@*", $expected[$i], "executed git command $i like expected";
             }
         };
 
@@ -411,7 +411,7 @@ subtest 'OpenQA::Git signal handling' => sub {
             throws_ok { $git->commit({add => ['file.txt'], message => 'test'}) } qr{OpenQA::Error::Cmd: Unable to push},
               'git push failed';
             for my $i (0 .. $#expected) {
-                like "@{$executed[$i]}", $expected[$i], "executed git command $i like expected";
+                like "$executed[$i]->@*", $expected[$i], "executed git command $i like expected";
             }
         };
     };

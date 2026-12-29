@@ -59,7 +59,7 @@ subtest 'other formats' => sub {
 
 subtest 'wiring' => sub {
     my $config = LoadFile(path($FindBin::Bin, '..', 'assets', 'assetpack.yml'));
-    ok + (grep { $_ eq 'StripSourceMappingURL' } @{$config->{pipes}}), 'pipe is enabled in assetpack.yml';
+    ok + (grep { $_ eq 'StripSourceMappingURL' } $config->{pipes}->@*), 'pipe is enabled in assetpack.yml';
 };
 
 done_testing();

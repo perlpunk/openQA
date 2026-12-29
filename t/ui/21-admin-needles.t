@@ -106,8 +106,8 @@ subtest 'delete needle' => sub {
 
     ok wait_for_element(selector => '#confirm_delete', is_displayed => 1), 'modal dialog';
     is $driver->find_element('#confirm_delete .modal-title')->get_text(), 'Needle deletion', 'title matches';
-    is scalar @{$driver->find_elements('#outstanding-needles li', 'css')}, 1, 'one needle outstanding for deletion';
-    is scalar @{$driver->find_elements('#failed-needles li', 'css')}, 0, 'no failed needles so far';
+    is scalar $driver->find_elements('#outstanding-needles li', 'css')->@*, 1, 'one needle outstanding for deletion';
+    is scalar $driver->find_elements('#failed-needles li', 'css')->@*, 0, 'no failed needles so far';
     is $driver->find_element('#outstanding-needles li')->get_text(),
       'inst-timezone-text.json', 'right needle name displayed';
 
@@ -115,8 +115,8 @@ subtest 'delete needle' => sub {
         chmod 0444, $needle_dir;
         $driver->find_element_by_id('really_delete')->click();
         wait_for_ajax(with_minion => $minion);
-        is scalar @{$driver->find_elements('#outstanding-needles li', 'css')}, 0, 'no outstanding needles';
-        is scalar @{$driver->find_elements('#failed-needles li', 'css')}, 1, 'but failed needle';
+        is scalar $driver->find_elements('#outstanding-needles li', 'css')->@*, 0, 'no outstanding needles';
+        is scalar $driver->find_elements('#failed-needles li', 'css')->@*, 1, 'but failed needle';
         like
           $driver->find_element('#failed-needles li')->get_text(),
 qr{inst-timezone-text.json\nUnable to delete t/data/openqa/share/tests/opensuse/needles/inst-timezone-text.json and t/data/openqa/share/tests/opensuse/needles/inst-timezone-text.png},
@@ -141,15 +141,15 @@ qr{inst-timezone-text.json\nUnable to delete t/data/openqa/share/tests/opensuse/
     );
     is +(shift @outstanding_needles)->get_text(), 'inst-timezone-text.json', 'right needle names displayed';
     is +(shift @outstanding_needles)->get_text(), 'never-matched.json', 'right needle names displayed';
-    is scalar @{$driver->find_elements('#failed-needles li', 'css')},
+    is scalar $driver->find_elements('#failed-needles li', 'css')->@*,
       0, 'failed needles from last time shouldn\'t appear again when reopening deletion dialog';
 
     subtest 'successful deletion' => sub {
         chmod 0755, $needle_dir;
         $driver->find_element_by_id('really_delete')->click();
         wait_for_ajax(with_minion => $minion);
-        is scalar @{$driver->find_elements('#outstanding-needles li', 'css')}, 0, 'no outstanding needles';
-        is scalar @{$driver->find_elements('#failed-needles li', 'css')}, 0, 'no failed needles';
+        is scalar $driver->find_elements('#outstanding-needles li', 'css')->@*, 0, 'no outstanding needles';
+        is scalar $driver->find_elements('#failed-needles li', 'css')->@*, 0, 'no failed needles';
         $driver->find_element_by_id('close_delete')->click();
         wait_for_ajax(with_minion => $minion);    # required due to server-side datatable
         for my $file_name (@needle_files) {

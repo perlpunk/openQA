@@ -192,11 +192,11 @@ sub _check_keep_logs_and_results ($self, $properties, $group = undef) {
         my $result_value = $properties->{$result_key} // ($group ? $group->$result_key : 0);
         my $job_value = $properties->{$job_key} // ($group ? $group->$job_key : 0);
         if ($result_value != 0 && $log_value > $result_value) {
-            push @{$errors_by_field{$log_key}}, "must be <= '$result_key'";
+            push $errors_by_field{$log_key}->@*, "must be <= '$result_key'";
             push @errors, "'$log_key' must be <= '$result_key'";
         }
         if ($job_value != 0 && $result_value > $job_value) {
-            push @{$errors_by_field{$result_key}}, "must be <= '$job_key'";
+            push $errors_by_field{$result_key}->@*, "must be <= '$job_key'";
             push @errors, "'$result_key' must be <= '$job_key'";
         }
     }
@@ -207,7 +207,7 @@ sub _check_keep_logs_and_results ($self, $properties, $group = undef) {
         my $regular_value = $properties->{$regular_key} // ($group ? $group->$regular_key : 0);
         if ($important_value != 0 && $important_value < $regular_value) {
             $changed_fields{$important_key} = $properties->{$important_key} = $regular_value;
-            push @{$warnings_by_field{$important_key}}, "automatically increased to match '$regular_key'";
+            push $warnings_by_field{$important_key}->@*, "automatically increased to match '$regular_key'";
         }
     }
     $self->{_errors} = \@errors;
@@ -330,7 +330,7 @@ sub list_jobs ($self) {
 
     my @jobs;
     if ($self->param('expired')) {
-        @jobs = @{$group->find_jobs_with_expired_results};
+        @jobs = $group->find_jobs_with_expired_results->@*;
     }
     else {
         @jobs = $group->jobs;

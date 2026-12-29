@@ -42,7 +42,7 @@ sub _finalize_results ($minion_job, $openqa_job_id = undef, $carried_over = unde
     # invoke hook script
     if ($openqa_job->state ne CANCELLED && ($initial_state // '') ne DONE && !$carried_over) {
         _run_hook_script($minion_job, $openqa_job, $app, $ensure_task_retry_on_termination_signal_guard);
-        $app->minion->enqueue($_ => []) for @{$app->config->{minion_task_triggers}->{on_job_done}};
+        $app->minion->enqueue($_ => []) for $app->config->{minion_task_triggers}->{on_job_done}->@*;
     }
     return undef;
 }

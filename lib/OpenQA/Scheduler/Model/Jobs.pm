@@ -94,8 +94,8 @@ sub _allocate_jobs ($self, $online_workers = undef, $free_workers = undef) {
         my $has_matching_online = 0;
         $jobinfo->{matching_workers}
           = _matching_workers($jobinfo, $online_workers, \%rejected, \$has_matching_online, $active_reservations);
-        if (!@{$jobinfo->{matching_workers}}) {
-            my @needed = sort @{$jobinfo->{worker_classes}};
+        if (!$jobinfo->{matching_workers}->@*) {
+            my @needed = sort $jobinfo->{worker_classes}->@*;
             $jobinfo->{current_reason}
               = !@needed ? 'job has no worker class'
               : $has_matching_online ? "no free workers for class @needed"
@@ -125,7 +125,7 @@ sub _allocate_jobs ($self, $online_workers = undef, $free_workers = undef) {
     my %checked_jobs;
     for my $j (@sorted) {
         my $job_id = $j->{id};
-        if ($checked_jobs{$job_id} || defined $allocated_jobs->{$job_id} || !@{$j->{matching_workers}}) {
+        if ($checked_jobs{$job_id} || defined $allocated_jobs->{$job_id} || !$j->{matching_workers}->@*) {
             $checked_jobs{$job_id} = 1;
             next;
         }
@@ -160,7 +160,7 @@ sub _allocate_jobs ($self, $online_workers = undef, $free_workers = undef) {
                 # a bonus on their priority
                 my $prio = $j->{priority};    # we only consider the priority of the main job
                 for my $worker (keys %taken) {
-                    my ($picked_worker, $job_info) = @{$taken{$worker}};
+                    my ($picked_worker, $job_info) = $taken{$worker}->@*;
                     $self->_allocate_worker_with_priority($prio, $job_info, $j, $allocated_workers, $picked_worker);
                 }
                 _set_allocation_failure_reasons(
@@ -179,7 +179,7 @@ sub _allocate_jobs ($self, $online_workers = undef, $free_workers = undef) {
             _update_temp_taken_class_counts($picked_worker, $class_limits, \%temp_taken_class_counts);
         }
         for my $picked_worker_id (keys %taken) {
-            my ($picked_worker, $job_info) = @{$taken{$picked_worker_id}};
+            my ($picked_worker, $job_info) = $taken{$picked_worker_id}->@*;
             my $job_id = $job_info->{id};
             $allocated_workers->{$picked_worker_id} = $job_id;
             $allocated_jobs->{$job_id}
@@ -225,10 +225,10 @@ sub _allocate_worker_with_priority ($self, $prio, $job_info, $j, $allocated_work
 }
 
 sub _set_allocation_failure_reasons ($args) {
-    my ($sub_job, $tobescheduled) = @{$args}{qw(sub_job tobescheduled)};
-    my ($parallel_count, $matched_but_limit) = @{$args}{qw(parallel_count matched_but_limit)};
-    my ($limit_class_name, $class_limits) = @{$args}{qw(limit_class_name class_limits)};
-    my @sub_needed = sort @{$sub_job->{worker_classes} // []};
+    my ($sub_job, $tobescheduled) = $args->@{qw(sub_job tobescheduled)};
+    my ($parallel_count, $matched_but_limit) = $args->@{qw(parallel_count matched_but_limit)};
+    my ($limit_class_name, $class_limits) = $args->@{qw(limit_class_name class_limits)};
+    my @sub_needed = sort $sub_job->{worker_classes} // []->@*;
     my $limit_reason = $matched_but_limit ? _class_limit_reason($limit_class_name, $class_limits) : undef;
     if ($parallel_count > 1) {
         $sub_job->{current_reason} //= $limit_reason // (
@@ -424,7 +424,7 @@ sub _update_job_reasons_in_db ($self, $schema, $scheduled_jobs) {
         my $curr = $info->{current_reason};
         my $last = $info->{last_reason};
         if (($curr // '') ne ($last // '')) {
-            push @{$reasons_to_update{$curr // 'NULL'}}, $id;
+            push $reasons_to_update{$curr // 'NULL'}->@*, $id;
             $info->{last_reason} = $curr;
         }
     }
@@ -445,7 +445,7 @@ sub _matching_workers (
     $active_reservations = {})
 {
     my @free_matching;
-    my @needed = sort @{$jobinfo->{worker_classes}};
+    my @needed = sort $jobinfo->{worker_classes}->@*;
     for my $worker (@$online_workers) {
         my $res = $active_reservations->{$worker->id};
         my $matches_effective = $worker->accepts_classes(\@needed, $res ? $res->{worker_class} : undef);
@@ -470,7 +470,7 @@ sub _worker_info_of_job ($job) {
 sub _worker_info_of_cluster ($jobinfo, $running_cluster_jobs) {
     my $worker_info;
     my $worker_one_host_only = 0;
-    for my $j (keys %{$jobinfo->{cluster_jobs}}) {
+    for my $j (keys $jobinfo->{cluster_jobs}->%*) {
         if (my $worker_info_for_cluster_job = $running_cluster_jobs->{$j}) {
             $worker_one_host_only = 1 if $worker_info_for_cluster_job->{one_host_only};
             $worker_info //= $worker_info_for_cluster_job;
@@ -485,7 +485,7 @@ sub _pick_siblings_of_running ($self, $allocated_jobs, $allocated_workers) {
     my @need;
     # determine the IDs of unallocated jobs in parallel clusters of currently scheduled jobs
     for my $jobinfo (values %$scheduled_jobs) {
-        for my $j (keys %{$jobinfo->{cluster_jobs}}) {
+        for my $j (keys $jobinfo->{cluster_jobs}->%*) {
             push @need, $j unless defined $scheduled_jobs->{$j};
         }
     }
@@ -502,7 +502,7 @@ sub _pick_siblings_of_running ($self, $allocated_jobs, $allocated_workers) {
         #  allocate job on a matching worker ensuring it is on the same host if "one_host_only" is enabled
         my $job_id = $jobinfo->{id};
         my $worker_host = $worker_info->{host};
-        for my $matching_worker (@{$jobinfo->{matching_workers}}) {
+        for my $matching_worker ($jobinfo->{matching_workers}->@*) {
             my $matching_worker_id = $matching_worker->id;
             next if $allocated_workers->{$matching_worker_id};
             if (
@@ -535,8 +535,8 @@ sub _to_be_scheduled_recurse ($job_info, $scheduled, $visited) {
 
     # traverse further through the dependency tree
     return 0 unless defined(my $ci = $job_info->{cluster_jobs}->{$job_id});
-    _to_be_scheduled_recurse($scheduled->{$_}, $scheduled, $visited) or return 0 for @{$ci->{parallel_children}};
-    _to_be_scheduled_recurse($scheduled->{$_}, $scheduled, $visited) or return 0 for @{$ci->{parallel_parents}};
+    _to_be_scheduled_recurse($scheduled->{$_}, $scheduled, $visited) or return 0 for $ci->{parallel_children}->@*;
+    _to_be_scheduled_recurse($scheduled->{$_}, $scheduled, $visited) or return 0 for $ci->{parallel_parents}->@*;
     return 1;
 }
 
@@ -597,7 +597,7 @@ sub _update_scheduled_jobs ($self) {
     my $settings
       = $schema->resultset('JobSettings')->search({key => 'WORKER_CLASS', job_id => {-in => \@missing_worker_class}});
     while (my $line = $settings->next) {
-        push @{$scheduled_jobs->{$line->job_id}->{worker_classes}}, $line->value;
+        push $scheduled_jobs->{$line->job_id}->{worker_classes}->@*, $line->value;
     }
     # delete stale entries
     for my $id (keys %$scheduled_jobs) {
@@ -625,7 +625,7 @@ sub _serialize_directly_chained_job_sequence ($first_job_id, $cluster_info, $sor
 sub _serialize_directly_chained_job_sub_sequence ($output_array, $visited, $child_job_ids, $cluster_info,
     $sort_function)
 {
-    for my $current_job_id (@{$sort_function->($child_job_ids)}) {
+    for my $current_job_id ($sort_function->($child_job_ids)->@*) {
         my $current_job_info = $cluster_info->{$current_job_id};
         next unless $current_job_info->{state} eq SCHEDULED;
         die "detected cycle at $current_job_id\n" if $visited->{$current_job_id}++;
@@ -762,7 +762,7 @@ sub _pick_worker_for_sub_job ($sub_job, $allocated_workers, $taken, $class_limit
 {
     my $matched_but_limit = 0;
     my $limit_class_name = '';
-    for my $worker (@{$sub_job->{matching_workers}}) {
+    for my $worker ($sub_job->{matching_workers}->@*) {
         next if $allocated_workers->{$worker->id};
         next if $taken->{$worker->id};
 

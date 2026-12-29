@@ -188,19 +188,19 @@ subtest 'restart with (directly) chained child' => sub {
     subtest 'restart prevented by directly chained parent' => sub {
         $res = OpenQA::Resource::Jobs::job_restart([99937]);
         like $res->{errors}->[0], qr/Direct parent 99926 needs to be cloned as well/, 'error message';
-        is scalar @{$res->{duplicates}}, 0, 'no duplicates';
+        is scalar $res->{duplicates}->@*, 0, 'no duplicates';
     } or always_explain $res;
     subtest 'restarting direct parent not prevented' => sub {
         $schema->txn_begin;
         $res = OpenQA::Resource::Jobs::job_restart([99926]);
-        is scalar @{$res->{errors}}, 0, 'no errors';
-        is scalar @{$res->{duplicates}}, 1, 'one duplicate';
+        is scalar $res->{errors}->@*, 0, 'no errors';
+        is scalar $res->{duplicates}->@*, 1, 'one duplicate';
         $schema->txn_rollback;
     } or always_explain $res;
     subtest 'restart enforced despite directly chained parent' => sub {
         $res = OpenQA::Resource::Jobs::job_restart([99937], force => 1);
-        is scalar @{$res->{errors}}, 0, 'no errors';
-        is scalar @{$res->{duplicates}}, 1, 'one duplicate';
+        is scalar $res->{errors}->@*, 0, 'no errors';
+        is scalar $res->{duplicates}->@*, 1, 'one duplicate';
     } or always_explain $res;
 
     # check new job and whether clone is tracked

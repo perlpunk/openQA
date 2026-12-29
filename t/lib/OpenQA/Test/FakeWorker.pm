@@ -50,7 +50,7 @@ sub accept_job ($self, $client, $job_info) {
 sub enqueue_jobs_and_accept_first ($self, $client, $job_info) {
     $self->enqueued_job_info($job_info);
 }
-sub skip_job ($self, $job_id, $type) { push @{$self->skipped_jobs}, [$job_id, $type] }
+sub skip_job ($self, $job_id, $type) { push $self->skipped_jobs->@*, [$job_id, $type] }
 
 sub find_current_or_pending_job ($self, $job_id) {
     return undef unless my $current_job = $self->current_job;

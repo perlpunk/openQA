@@ -33,7 +33,7 @@ sub test_get_comment_groups_json ($id, $supposed_text) {
     local $Test::Builder::Level = $Test::Builder::Level + 1;
     $t->get_ok("/group_overview/$id.json");
     my $found_comment = 0;
-    for my $comment (@{$t->tx->res->json->{comments}}) {
+    for my $comment ($t->tx->res->json->{comments}->@*) {
         if ($comment->{text} eq $supposed_text) {
             $found_comment = 1;
             last;
@@ -126,7 +126,7 @@ sub test_comments ($in, $id) {
 qq{<p>This is a cool test \x{2620} - <a href="http://open.qa">http://open.qa</a> - this message will be\\nappended if editing works \x{2620}</p>\n},
             'markdown correct'
           );
-        is scalar @{$t->tx->res->json}, 1, 'one comment present';
+        is scalar $t->tx->res->json->@*, 1, 'one comment present';
     };
 
     subtest 'update comment without text' => sub {

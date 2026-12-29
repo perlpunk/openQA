@@ -111,7 +111,7 @@ sub check_scheduled_job_and_wait_for_free_worker ($worker_class) {
     my @scheduled_jobs = values %{OpenQA::Scheduler::Model::Jobs->singleton->determine_scheduled_jobs};
     my $relevant_jobs = 0;
     for my $job (@scheduled_jobs) {
-        ++$relevant_jobs if List::Util::any { $_ eq $worker_class } @{$job->{worker_classes}};
+        ++$relevant_jobs if List::Util::any { $_ eq $worker_class } $job->{worker_classes}->@*;
     }
     Test::More::ok $relevant_jobs, "$relevant_jobs job(s) with worker class $worker_class scheduled"
       or always_explain 'scheduled jobs: ', \@scheduled_jobs;
@@ -149,7 +149,7 @@ sub assign_jobs ($worker_class = undef) {
     my ($to_be_scheduled, $elapsed) = check_scheduled_job_and_wait_for_free_worker $worker_class // 'qemu_i386';
     my $scheduler = OpenQA::Scheduler::Model::Jobs->singleton;
     for (; $elapsed <= $setup_timeout; $elapsed += sleep $setup_poll_interval) {
-        return if @{$scheduler->schedule} >= $to_be_scheduled;
+        return if $scheduler->schedule->@* >= $to_be_scheduled;
     }
     fail "Unable to assign $to_be_scheduled jobs after $elapsed seconds";    # uncoverable statement
 }

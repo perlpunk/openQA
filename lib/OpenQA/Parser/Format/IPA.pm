@@ -22,7 +22,7 @@ sub parse ($self, $json) {
     $self->generated_tests_extra->add(OpenQA::Parser::Result::IPA::Info->new($decoded_json->{info}))
       if $decoded_json->{info};
 
-    foreach my $res (@{$decoded_json->{tests}}) {
+    foreach my $res ($decoded_json->{tests}->@*) {
         my $result = {};
         my $t_name = $res->{nodeid} // $res->{name};
         die 'IPA result misses test name / node ID' unless $t_name;
@@ -66,7 +66,7 @@ sub parse ($self, $json) {
         $details->{text} = $text_fn;
         $details->{title} = $t_name;
 
-        push @{$result->{details}}, $details;
+        push $result->{details}->@*, $details;
 
         $self->_add_output(
             {

@@ -53,9 +53,9 @@ package Test::FakeClient {    # uncoverable statement count:2
     has service_port_delta => 2;
     has api_calls => sub { [] };
 
-    sub send ($self, $method, $path, %args) { push @{$self->api_calls}, $method, $path, $args{params} }
-    sub send_status ($self, @args) { push @{$self->api_calls}, 'send_status', @args }
-    sub reject_jobs ($self, @args) { push @{$self->api_calls}, 'reject_jobs', @args }
+    sub send ($self, $method, $path, %args) { push $self->api_calls->@*, $method, $path, $args{params} }
+    sub send_status ($self, @args) { push $self->api_calls->@*, 'send_status', @args }
+    sub reject_jobs ($self, @args) { push $self->api_calls->@*, 'reject_jobs', @args }
 }    # uncoverable statement
 
 package Test::FakeJob {    # uncoverable statement count:2
@@ -94,11 +94,11 @@ package Test::FakeDBusSwitch {
     has unset_vlan_result => sub { [0, ''] };
 
     sub set_vlan ($self, $dev, $tag) {
-        ref $self->set_vlan_result eq 'CODE' ? $self->set_vlan_result->($dev, $tag) : @{$self->set_vlan_result};
+        ref $self->set_vlan_result eq 'CODE' ? $self->set_vlan_result->($dev, $tag) : $self->set_vlan_result->@*;
     }
 
     sub unset_vlan ($self, $dev, $tag) {
-        ref $self->unset_vlan_result eq 'CODE' ? $self->unset_vlan_result->($dev, $tag) : @{$self->unset_vlan_result};
+        ref $self->unset_vlan_result eq 'CODE' ? $self->unset_vlan_result->($dev, $tag) : $self->unset_vlan_result->@*;
     }
 }    # uncoverable statement
 
@@ -142,7 +142,7 @@ combined_like { is $worker->init->$*, 1, 'no working directory found returns 1' 
 qr{Ignoring host.*Working directory does not exist.*Checked: $workdir/t/data/openqa/share.*Ignoring host .*remotehost.*Checked:}s,
   'hosts with non-existent working directory ignored and error logged';
 is $worker->app->level, 'debug', 'log level set to debug with verbose switch';
-my @webui_hosts = sort keys %{$worker->clients_by_webui_host};
+my @webui_hosts = sort keys $worker->clients_by_webui_host->%*;
 is_deeply \@webui_hosts, [qw(http://localhost:9527 https://remotehost)], 'client for each web UI host'
   or always_explain \@webui_hosts;
 
@@ -150,7 +150,7 @@ combined_like { $worker->log_setup_info }
 qr/.*http:\/\/localhost:9527,https:\/\/remotehost.*qemu_i386,qemu_x86_64.*lock:\s+none/s, 'setup info';
 like OpenQA::Worker::_lock_setting_info({LOCK_NAME => 'foo'}), qr/foo \(limit.*\)/, 'LOCK_... settings info';
 
-push @{$worker->settings->parse_errors}, 'foo', 'bar';
+push $worker->settings->parse_errors->@*, 'foo', 'bar';
 combined_like { $worker->log_setup_info }
 qr/.*http:\/\/localhost:9527,https:\/\/remotehost.*qemu_i386,qemu_x86_64.*Errors occurred.*foo.*bar.*/s,
   'setup info with parse errors';

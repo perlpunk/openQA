@@ -713,7 +713,7 @@ sub read_test_modules ($job, $options = {}) {
         my $has_module_parser_text_result = 0;
 
         my $module_results = $module->results(errors => \@errors);
-        for my $step (@{$module_results->{details}}) {
+        for my $step ($module_results->{details}->@*) {
             my $text = $step->{text};
             my $source = $step->{_source};
 
@@ -859,7 +859,7 @@ sub walker ($hash, $callback, $keys = []) {
     }
     elsif (reftype $hash eq 'ARRAY') {
         my $i = 0;
-        for my $elem (@{$hash}) {
+        for my $elem ($hash->@*) {
             push @$keys, [reftype($hash), $i];
             my $el_ref = reftype $elem;
             if ($el_ref && $el_ref eq 'ARRAY') {

@@ -123,24 +123,24 @@ subtest 'builds first tagged important, then unimportant disappear (poo#12028)' 
 
 subtest 'only_tagged=1 query parameter shows only tagged (poo#11052)' => sub {
     $t->get_ok('/group_overview/1001?only_tagged=1')->status_is(200);
-    is scalar @{$t->tx->res->dom->find($tags_on_group)}, 3, 'three tagged builds shown (on group overview)';
+    is scalar $t->tx->res->dom->find($tags_on_group)->@*, 3, 'three tagged builds shown (on group overview)';
     $t->get_ok('/group_overview/1001?only_tagged=0')->status_is(200);
-    is scalar @{$t->tx->res->dom->find($tags_on_group)}, 13, 'all builds shown again (on group overview)';
+    is scalar $t->tx->res->dom->find($tags_on_group)->@*, 13, 'all builds shown again (on group overview)';
 
     $t->get_ok('/dashboard_build_results?only_tagged=1')->status_is(200);
-    is scalar @{$t->tx->res->dom->find($tags_on_dashboard)}, 3, 'three tagged builds shown (on index page)';
-    is scalar @{$t->tx->res->dom->find('h2')}, 1, 'only one group shown anymore';
+    is scalar $t->tx->res->dom->find($tags_on_dashboard)->@*, 3, 'three tagged builds shown (on index page)';
+    is scalar $t->tx->res->dom->find('h2')->@*, 1, 'only one group shown anymore';
     $t->get_ok('/dashboard_build_results?only_tagged=0')->status_is(200);
-    is scalar @{$t->tx->res->dom->find($tags_on_dashboard)}, 9, 'all builds shown again (on index page)';
-    is scalar @{$t->tx->res->dom->find('h2')}, 2, 'two groups shown again';
+    is scalar $t->tx->res->dom->find($tags_on_dashboard)->@*, 9, 'all builds shown again (on index page)';
+    is scalar $t->tx->res->dom->find('h2')->@*, 2, 'two groups shown again';
 };
 
 subtest 'show_tags query parameter enables/disables tags on index page' => sub {
     for my $enabled (0, 1) {
         $t->get_ok('/dashboard_build_results?show_tags=' . $enabled)->status_is(200);
-        is scalar @{$t->tx->res->dom->find('a[href^=/tests/]')},
+        is scalar $t->tx->res->dom->find('a[href^=/tests/]')->@*,
           9, "all builds shown on index page (show_tags=$enabled)";
-        is scalar @{$t->tx->res->dom->find("span[title='important']")},
+        is scalar $t->tx->res->dom->find("span[title='important']")->@*,
           $enabled, "tag (not) shown on index page (show_tags=$enabled)";
     }
 };
@@ -227,7 +227,7 @@ subtest 'tagging builds via parent group comments' => sub {
         # create job to be preserved via "tag:Arch-2018-08:important:fromparent"; version specified and matches
         $jobs->create({TEST => 'preservable-2', VERSION => 'Arch-2018', @common_args});
         # determine and check expired jobs
-        my @expired_jobs = sort map { $_->id } @{$group->find_jobs_with_expired_results};
+        my @expired_jobs = sort map { $_->id } $group->find_jobs_with_expired_results->@*;
         is_deeply \@expired_jobs, [$expired_job->id], 'only job with mismatching VERSION is expired'
           or always_explain \@expired_jobs;
     };

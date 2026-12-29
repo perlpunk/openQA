@@ -171,7 +171,7 @@ subtest 'Update configuration from Plugin requirements' => sub {
     is $config->{bazzer}->{realfoo}, 'win', 'Right config option for OpenQA::FakePlugin::Fuzzer';
 
     my $app = Mojolicious->new();
-    push @{$app->plugins->namespaces}, 'OpenQA::FakePlugin';
+    push $app->plugins->namespaces->@*, 'OpenQA::FakePlugin';
     $app->config->{ini_config} = $config->{ini_config};
     $app->plugin('FooFoo');
     OpenQA::Setup::update_config($app->config, 'OpenQA::FakePlugin');

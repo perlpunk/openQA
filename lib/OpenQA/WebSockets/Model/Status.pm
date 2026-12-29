@@ -18,7 +18,7 @@ sub singleton ($class = undef) { state $status ||= ($class // __PACKAGE__)->new 
 sub _is_limit_exceeded ($self, $worker_db, $worker_is_new, $controller) {
     my $misc_limits = $controller->app->config->{misc_limits};
     my $limit = $misc_limits->{max_online_workers};
-    return 0 if !defined($limit) || $limit > keys %{$self->worker_by_transaction};
+    return 0 if !defined($limit) || $limit > keys $self->worker_by_transaction->%*;
     $worker_db->discard_changes unless $worker_is_new;
     return 0 if defined($worker_db->job_id);    # allow workers that work on a job
     $worker_db->update({t_seen => undef, error => 'limited at ' . DateTime->now(time_zone => 'UTC')});

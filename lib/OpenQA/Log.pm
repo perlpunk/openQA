@@ -147,7 +147,7 @@ sub _log_to_stderr_or_stdout ($level, $msg) {
 sub add_log_channel ($channel, %options) {
     if ($options{default}) {
         if ($options{default} eq 'append') {
-            push @{$LOG_DEFAULTS{CHANNELS}}, $channel;
+            push $LOG_DEFAULTS{CHANNELS}->@*, $channel;
         }
         elsif ($options{default} eq 'set') {
             $LOG_DEFAULTS{CHANNELS} = [$channel];
@@ -205,8 +205,8 @@ sub redirect_warnings_to_log ($log = undef) {
 
 # Removes a channel from defaults.
 sub _remove_channel_from_defaults ($channel) {
-    $LOG_DEFAULTS{CHANNELS} = [grep { $_ ne $channel } @{$LOG_DEFAULTS{CHANNELS}}];
-    $LOG_DEFAULTS{LOG_TO_STANDARD_CHANNEL} = 1 if !@{$LOG_DEFAULTS{CHANNELS}};
+    $LOG_DEFAULTS{CHANNELS} = [grep { $_ ne $channel } $LOG_DEFAULTS{CHANNELS}->@*];
+    $LOG_DEFAULTS{LOG_TO_STANDARD_CHANNEL} = 1 if !$LOG_DEFAULTS{CHANNELS}->@*;
 }
 
 sub remove_log_channel ($channel) {

@@ -629,9 +629,9 @@ subtest 'restrict needle candidates' => sub {
     );
     is map_error_to_avg(0.437173179979432), 34, 'average similarity derived from error';
     OpenQA::Utils::_restrict_needles(\@steps, 'closest');
-    is_deeply [map { $_->{name} } @{$steps[0]{needles}}], [qw(closest second third)],
+    is_deeply [map { $_->{name} } $steps[0]{needles}->@*], [qw(closest second third)],
       'three closest candidates kept in descending order';
-    is_deeply [sort keys %{$steps[0]{needles}[0]}], [qw(avg_similarity error name)], 'only summary fields kept';
+    is_deeply [sort keys $steps[0]{needles}[0]->%*], [qw(avg_similarity error name)], 'only summary fields kept';
     is $steps[0]{needles}[0]{avg_similarity}, 90,
       'similarity is the average derived from error, not the area similarity';
     ok !exists $steps[1]{needles}, 'step without needles left untouched';

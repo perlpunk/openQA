@@ -187,7 +187,7 @@ subtest 'dependency JSON after duplicating jobs' => sub {
 
     subtest 'graph for the original jobs' => sub {
         my $json = $t->get_ok('/tests/99963/dependencies_ajax')->status_is(200)->tx->res->json;
-        my @rendered_nodes = sort map { $_->{id} } @{$json->{nodes}};
+        my @rendered_nodes = sort map { $_->{id} } $json->{nodes}->@*;
         my @expected_nodes = (
             99927,    # because it has the same clone-depth as the original job
             99937,    # because it has not been duplicated
@@ -200,7 +200,7 @@ subtest 'dependency JSON after duplicating jobs' => sub {
           or always_explain \@rendered_nodes, $duplicates;
 
         $json = $t->get_ok('/tests/99961/dependencies_ajax')->status_is(200)->tx->res->json;
-        @rendered_nodes = sort map { $_->{id} } @{$json->{nodes}};
+        @rendered_nodes = sort map { $_->{id} } $json->{nodes}->@*;
         @expected_nodes = grep { $_ != $directly_chained_child_dup } @expected_nodes;
         is_deeply \@rendered_nodes, \@expected_nodes,
           'same outcome for parallel sibling except that directly chained child is not indirectly added'
@@ -209,7 +209,7 @@ subtest 'dependency JSON after duplicating jobs' => sub {
 
     subtest 'graph for the duplicated jobs' => sub {
         my $json = $t->get_ok("/tests/$duplicates->{99963}/dependencies_ajax")->status_is(200)->tx->res->json;
-        my @rendered_nodes = sort map { $_->{id} } @{$json->{nodes}};
+        my @rendered_nodes = sort map { $_->{id} } $json->{nodes}->@*;
         my @expected_nodes = (
             99937,    # because it has not been duplicated
             99938,    # because it has not been duplicated
@@ -276,7 +276,7 @@ subtest 'overall behavior with advanced clusters' => sub {
     my @expected_cluster = (80000, 99940, 99961, 99963), my $present_clusters = $json->{cluster};
     my @present_cluster_ids = keys %$present_clusters;
     is @present_cluster_ids, 1, 'exactly one cluster present';
-    is_deeply [sort @{$present_clusters->{$present_cluster_ids[0]}}], \@expected_cluster,
+    is_deeply [sort $present_clusters->{$present_cluster_ids[0]}->@*], \@expected_cluster,
       'parallel jobs shown in one big cluster';
 };
 

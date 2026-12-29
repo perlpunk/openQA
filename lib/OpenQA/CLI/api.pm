@@ -26,7 +26,7 @@ sub command ($self, @args) {
     my $params = $options{form} ? decode_json($data) : $self->parse_params(\@args, $options{'param-file'});
     my @data = keys %$params ? (form => $params) : ($data);
 
-    my $headers = $self->parse_headers(@{$options{header}});
+    my $headers = $self->parse_headers($options{header}->@*);
     $headers->{Accept} //= 'application/json';
     $headers->{'Content-Type'} = 'application/json' if $options{json};
 

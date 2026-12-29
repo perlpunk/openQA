@@ -192,7 +192,7 @@ sub host_activity_summary ($self, $days = 30) {
     }
 
     for my $h (values %hosts) {
-        $h->{worker_classes} = [sort keys %{$h->{worker_classes}}];
+        $h->{worker_classes} = [sort keys $h->{worker_classes}->%*];
         $h->{idle_seconds} = time - Mojo::Date->new($h->{last_job_finished})->epoch if $h->{last_job_finished};
         $h->{is_idle} = ($h->{jobs_in_window} == 0 && !$h->{busy}) ? 1 : 0;
         delete $h->{busy};
@@ -231,7 +231,7 @@ sub find_unused_hosts ($self, %args) {
         my $s = $summary->{$host};
         next if $online_only && $s->{online_instances} == 0;
         next unless $s->{is_idle};
-        push @hosts, {host => $host, %{$s}};
+        push @hosts, {host => $host, $s->%*};
     }
     return @hosts;
 }

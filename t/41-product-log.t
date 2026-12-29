@@ -41,13 +41,13 @@ subtest 'sorting by flavor orders by flavor instead of version' => sub {
       ->status_is(200);
     my $json = $t->tx->res->json;
     is $json->{recordsTotal}, 3, 'all three products are returned';
-    is_deeply [map { $_->{flavor} } @{$json->{data}}], [qw(Alpha Beta Gamma)], 'flavors are sorted alphabetically';
+    is_deeply [map { $_->{flavor} } $json->{data}->@*], [qw(Alpha Beta Gamma)], 'flavors are sorted alphabetically';
 };
 
 subtest 'sorting by id orders by id' => sub {
     $t->get_ok('/admin/productlog/ajax?draw=2&start=0&length=10&order%5B0%5D%5Bcolumn%5D=0&order%5B0%5D%5Bdir%5D=desc')
       ->status_is(200);
-    my @ids = map { $_->{id} } @{$t->tx->res->json->{data}};
+    my @ids = map { $_->{id} } $t->tx->res->json->{data}->@*;
     is_deeply \@ids, [sort { $b <=> $a } @ids], 'ids are sorted descending';
 };
 

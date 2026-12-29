@@ -475,7 +475,7 @@ subtest 'limit_results_and_logs gru task cleans up logs' => sub {
     my $log_file_for_job = create_temp_job_log_file($job->result_dir);
     my $log_file_for_groupless_job = create_temp_job_log_file($groupless_job->result_dir);
     my $no_group = $schema->resultset('JobGroups')->new({});
-    my %expired_jobs = map { $_->id => 1 } @{$no_group->find_jobs_with_expired_logs};
+    my %expired_jobs = map { $_->id => 1 } $no_group->find_jobs_with_expired_logs->@*;
     is $expired_jobs{$groupless_job->id}, 1, 'groupless job considered expired' or always_explain \%expired_jobs;
     run_gru_job $t->app, 'limit_results_and_logs';
     ok !-e $log_file_for_job, 'log file for job in group got cleaned';

@@ -59,7 +59,7 @@ sub _parse_subtest ($self, $result) {
 
     my $line = $result->as_string;
     unless ($line =~ /^#\s*(?<status>ok|not ok)\s+(?<index>\d+)\s+(?<name>[^#]*)/) {
-        push @{$steps->{unparsed_lines}}, $line;
+        push $steps->{unparsed_lines}->@*, $line;
         return;
     }
     my ($status, $index, $subtest_name) = ($+{status}, $+{index}, $+{name});
@@ -71,7 +71,7 @@ sub _parse_subtest ($self, $result) {
     my $filename = "KTAP-@{[$self->test->{name}]}-$m.txt";
     my $subtest_result = $has_todo ? 'softfail' : ($status eq 'ok' ? 'ok' : 'fail');
 
-    push @{$steps->{details}},
+    push $steps->{details}->@*,
       {
         text => $filename,
         title => $subtest_name || $index,
@@ -114,13 +114,13 @@ sub _testgroup_finalize ($self, $result) {
     # search and open individual log assets.
     if (!$steps->{parsed_lines_count}) {
         my $filename = "KTAP-@{[$steps->{name}]}.txt";
-        push @{$steps->{details}},
+        push $steps->{details}->@*,
           {
             text => $filename,
             title => $steps->{name},
             result => 'ok',
           };
-        $self->_add_output({file => $filename, content => (join "\n", @{$steps->{unparsed_lines}})});
+        $self->_add_output({file => $filename, content => (join "\n", $steps->{unparsed_lines}->@*)});
     }
 
     $self->generated_tests_results->add(OpenQA::Parser::Result::OpenQA->new($steps));

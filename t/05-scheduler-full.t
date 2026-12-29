@@ -123,7 +123,7 @@ subtest 'Scheduler worker job allocation' => sub {
     wait_for_worker($schema, $_) for (1, 2);
 
     note 'assigning one job to each worker';
-    wait_for_or_bail_out { push @$allocated, @{$job_model->schedule}; @$allocated >= 2 } 'two jobs allocated';
+    wait_for_or_bail_out { push @$allocated, $job_model->schedule->@*; @$allocated >= 2 } 'two jobs allocated';
     my $job_id1 = $allocated->[0]->{job};
     my $job_id2 = $allocated->[1]->{job};
     my $wr_id1 = $allocated->[0]->{worker};
@@ -173,10 +173,10 @@ subtest 're-scheduling and incompletion of jobs when worker rejects jobs or goes
     wait_for_worker($schema, 3);
 
     note 'waiting for job to be assigned and set back to re-scheduled';
-    wait_for_or_bail_out { push @$allocated, @{$job_model->schedule}; @$allocated >= 1 } 'at least one job allocated';
+    wait_for_or_bail_out { push @$allocated, $job_model->schedule->@*; @$allocated >= 1 } 'at least one job allocated';
     is @$allocated, 1, 'one job allocated'
-      and is @{$allocated}[0]->{job}, $duplicated_id, 'right job allocated'
-      and is @{$allocated}[0]->{worker}, expected_worker_id(3), 'job allocated to expected worker';
+      and is $allocated->@*[0]->{job}, $duplicated_id, 'right job allocated'
+      and is $allocated->@*[0]->{worker}, expected_worker_id(3), 'job allocated to expected worker';
     my $job_assigned = 0;
     my $job_scheduled = 0;
     for (0 .. 100) {
@@ -200,10 +200,10 @@ subtest 're-scheduling and incompletion of jobs when worker rejects jobs or goes
     @workers = unstable_worker(@$worker_settings, 3, -1);
     $allocated = [];
     wait_for_worker($schema, 3);
-    wait_for_or_bail_out { push @$allocated, @{$job_model->schedule}; @$allocated >= 1 } 'at least one job allocated';
+    wait_for_or_bail_out { push @$allocated, $job_model->schedule->@*; @$allocated >= 1 } 'at least one job allocated';
     is @$allocated, 1, 'one job allocated'
-      and is @{$allocated}[0]->{job}, $duplicated_id, 'right job allocated'
-      and is @{$allocated}[0]->{worker}, expected_worker_id(3), 'job allocated to expected worker';
+      and is $allocated->@*[0]->{job}, $duplicated_id, 'right job allocated'
+      and is $allocated->@*[0]->{worker}, expected_worker_id(3), 'job allocated to expected worker';
 
     # kill the worker but assume the job has been actually started and is running
     # note: Also setting back assigned_worker_id and result because the worker might have actually picked up the job.
@@ -234,7 +234,7 @@ subtest 'behavior in presence of unresponsive and unstable workers' => sub {
     wait_for_worker($schema, $_) for 1 .. $nr;
 
     my $allocated = [];    # Will try to allocate to previous worker and fail!
-    wait_for_or_bail_out { push @$allocated, @{$job_model->schedule}; @$allocated >= 10 } 'at least ten jobs allocated';
+    wait_for_or_bail_out { push @$allocated, $job_model->schedule->@*; @$allocated >= 10 } 'at least ten jobs allocated';
     is @$allocated, 10, 'Allocated maximum number of jobs that could have been allocated' or die;
     my %jobs;
     my %w;

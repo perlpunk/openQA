@@ -52,7 +52,7 @@ sub list ($server = Mojolicious->new(home => Mojo::Home->new('.'))) {
     $asset_urls{_path($assets_by_checksum->{$_}->url)} = 1 for keys %$assets_by_checksum;
     my $assets_by_topic = $server->asset->{by_topic};
     for my $topic (keys %$assets_by_topic) {
-        $asset_urls{_path($_->url)} = 1 for @{$assets_by_topic->{$topic}};
+        $asset_urls{_path($_->url)} = 1 for $assets_by_topic->{$topic}->@*;
     }
     say $_ for keys %asset_urls;
 }

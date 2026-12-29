@@ -802,9 +802,9 @@ subtest 'websocket proxy (connection from client to live view handler not mocked
         is $developer_sessions->count, 2, 'no new developer session opened';
         is $developer_session->ws_connection_count, 1, 'ws connection finally kept open';
         is $developer_session->user_id, 99901, 'user ID correct';
-        is scalar @{$t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []},
+        is scalar $t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []->@*,
           1, 'devel js transactions populated';
-        is scalar @{$t_livehandler->app->status_java_script_transactions_by_job->{99961} // []},
+        is scalar $t_livehandler->app->status_java_script_transactions_by_job->{99961} // []->@*,
           0, 'status only js transactions not affected';
 
         # closing connection will reset counter and bookkeeping of ongoing transations
@@ -812,7 +812,7 @@ subtest 'websocket proxy (connection from client to live view handler not mocked
         wait_for_finished_handled();
 
         is $developer_sessions->find(99961)->ws_connection_count, 0, 'ws connection finished';
-        is scalar @{$t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []},
+        is scalar $t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []->@*,
           0, 'devel js transactions cleaned';
         is $t_livehandler->app->cmd_srv_transactions_by_job->{99961},
           $fake_cmd_srv_tx, 'command server transaction not cleaned up after js client disconnects';
@@ -883,7 +883,7 @@ subtest 'websocket proxy (connection from client to live view handler not mocked
         # check whether usual cleanup happened here, too
         wait_for_finished_handled();
         is $developer_sessions->find(99961)->ws_connection_count, 0, 'ws connection finished';
-        is scalar @{$t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []},
+        is scalar $t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []->@*,
           0, 'devel js transactions cleaned';
         is $t_livehandler->app->cmd_srv_transactions_by_job->{99961},
           undef, 'command server transaction cleaned up after version mismatch';
@@ -917,13 +917,13 @@ subtest 'websocket proxy (connection from client to live view handler not mocked
         my $developer_session = $developer_sessions->find(99961);
         is $developer_sessions->count, 2, 'no new developer session opened';
         is $developer_session->ws_connection_count, 0, 'status-only connection not counted';
-        is scalar @{$t_livehandler->app->status_java_script_transactions_by_job->{99961} // []},
+        is scalar $t_livehandler->app->status_java_script_transactions_by_job->{99961} // []->@*,
           1, 'status only js transactions populated';
-        is scalar @{$t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []},
+        is scalar $t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []->@*,
           0, 'devel js transactions not affected';
 
         $t_livehandler->finish_ok();
-        is scalar @{$t_livehandler->app->status_java_script_transactions_by_job->{99961} // []},
+        is scalar $t_livehandler->app->status_java_script_transactions_by_job->{99961} // []->@*,
           0, 'status only js transactions cleaned';
     };
 

@@ -24,7 +24,7 @@ sub run_dump ($args = [], $env = {}) {
 }
 
 sub leftover_tmp ($dir) {
-    return [grep { /^\.\d{4}-\d{2}-\d{2}\.dump\.tmp\./ } map { $_->basename } @{$dir->list({hidden => 1})}];
+    return [grep { /^\.\d{4}-\d{2}-\d{2}\.dump\.tmp\./ } map { $_->basename } $dir->list({hidden => 1})->@*];
 }
 
 subtest 'Help and argument validation' => sub {

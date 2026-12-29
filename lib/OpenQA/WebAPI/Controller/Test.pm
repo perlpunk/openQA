@@ -172,11 +172,11 @@ qq(You first need to clone the <a href="https://github.com/os-autoinst/os-autoin
     catch ($e) {
         return $self->stash(flash_error => "Unable to parse scenario definitions for the specified preset: $e")
     }
-    my $e = join "\n", @{$self->app->validate_yaml($defs, 'JobScenarios-01.yaml')};
+    my $e = join "\n", $self->app->validate_yaml($defs, 'JobScenarios-01.yaml')->@*;
     return $self->stash(flash_error => "Unable to validate scenarios definitions of the specified preset:\n$e") if $e;
     $preset->{scenario_definitions} = $defs_yaml;
-    return undef unless my @products = values %{$defs->{products}};
-    return undef unless my @job_templates = keys %{$defs->{job_templates}};
+    return undef unless my @products = values $defs->{products}->%*;
+    return undef unless my @job_templates = keys $defs->{job_templates}->%*;
     $preset->{$_} //= $products[0]->{$_} for qw(distri version flavor arch);
     $preset->{test} //= $job_templates[0];
 }
@@ -367,7 +367,7 @@ sub list_running_ajax ($self) {
       = $self->get_match_param
       || $self->param('comment')
       || $self->param('groupid')
-      || %{$self->every_key_value_param('job_setting')};
+      || $self->every_key_value_param('job_setting')->%*;
     my $global_running
       = $has_filters
       ? $self->schema->resultset('Jobs')->count({state => [OpenQA::Jobs::Constants::EXECUTION_STATES]})
@@ -458,8 +458,8 @@ sub details ($self) {
 
     my @ret;
     my $modules = read_test_modules($job) // {};
-    for my $module (@{$modules->{modules} // []}) {
-        delete $_->{needles} for @{$module->{details}};
+    for my $module ($modules->{modules} // []->@*) {
+        delete $_->{needles} for $module->{details}->@*;
         my $hash = {
             name => $module->{name},
             category => $module->{category},
@@ -469,7 +469,7 @@ sub details ($self) {
             flags => []};
 
         for my $flag (qw(important fatal milestone always_rollback always_run)) {
-            push @{$hash->{flags}}, $flag if $module->{$flag};
+            push $hash->{flags}->@*, $flag if $module->{$flag};
         }
 
         push @ret, $hash;
@@ -811,7 +811,7 @@ sub job_next_previous_ajax ($self) {
         my $worker_info = defined $worker_id ? {id => $worker_id, name => $worker_names_by_id{$worker_id}} : undef;
         push @data,
           {
-            %{$self->_format_ajax_job($job, $ancestors_by_job->{$job_id} || 0)},
+            $self->_format_ajax_job($job, $ancestors_by_job->{$job_id} || 0)->%*,
             DT_RowId => 'job_result_' . $job_id,
             name => $job->name,
             deps => $dependencies,
@@ -950,8 +950,8 @@ sub _prepare_job_results ($self, $jobs, $job_ids, %args) {
         my $distri = $job->DISTRI;
         my $version = $job->VERSION;
         $archs{$distri}{$version}{$flavor} //= [];
-        push @{$archs{$distri}{$version}{$flavor}}, $arch
-          unless (grep { $arch eq $_ } @{$archs{$distri}{$version}{$flavor}});
+        push $archs{$distri}{$version}{$flavor}->@*, $arch
+          unless (grep { $arch eq $_ } $archs{$distri}{$version}{$flavor}->@*);
 
         # Populate %results by putting all distri, version, build, flavor into
         # levels of the hashes and just iterate over all levels in template.
@@ -987,7 +987,7 @@ sub _fetch_failed_modules_by_jobs ($self, $ids) {
     my $modules = $schema->resultset('JobModules')
       ->search({job_id => {-in => $ids}, result => 'failed'}, {select => [qw(name job_id)], order_by => 't_updated'},);
     my %failed;
-    push @{$failed{$_->job_id}}, $_->name for $modules->all;
+    push $failed{$_->job_id}->@*, $_->name for $modules->all;
     return \%failed;
 }
 
@@ -1003,8 +1003,8 @@ sub _fetch_dependencies_by_jobs ($self, $ids) {
             ],
         });
     while (my $dep = $s->next) {
-        push @{$children{$dep->parent_job_id}}, $dep;
-        push @{$parents{$dep->child_job_id}}, $dep;
+        push $children{$dep->parent_job_id}->@*, $dep;
+        push $parents{$dep->child_job_id}->@*, $dep;
     }
     return (\%children, \%parents);
 }
@@ -1058,7 +1058,7 @@ sub overview ($self) {
     if (!defined $distri && $only_distri) {
         $formatted_distri = $distris[0];
         if (!defined $version) {
-            my @versions = keys %{$results->{$formatted_distri}};
+            my @versions = keys $results->{$formatted_distri}->%*;
             $formatted_version = $versions[0] if scalar @versions == 1;
         }
     }
@@ -1087,7 +1087,7 @@ sub overview ($self) {
     my %stash = (
         # build, version, distri are not mandatory and therefore not
         # necessarily come from the search args so they can be undefined.
-        build => ref $search_args->{build} eq 'ARRAY' ? join(',', @{$search_args->{build}}) : $search_args->{build},
+        build => ref $search_args->{build} eq 'ARRAY' ? join(',', $search_args->{build}->@*) : $search_args->{build},
         distri => $distri,
         version => $version,
         groups => $groups,
@@ -1142,11 +1142,11 @@ sub module_fails ($self) {
 
     my $counter = 0;
     my $first_failed_step = 0;
-    for my $detail (@{$module->results->{details}}) {
+    for my $detail ($module->results->{details}->@*) {
         $counter++;
         next unless ($detail->{result} // '') eq 'fail';
         $first_failed_step = $counter if $first_failed_step == 0;
-        push @needles, $_->{name} for @{$detail->{needles}};
+        push @needles, $_->{name} for $detail->{needles}->@*;
     }
 
     # Fallback to first step
@@ -1165,7 +1165,7 @@ sub _add_dependency_to_graph ($dependency_data, $parent_job_id, $child_job_id, $
     if (   $dependency_type eq OpenQA::JobDependencies::Constants::CHAINED
         || $dependency_type eq OpenQA::JobDependencies::Constants::DIRECTLY_CHAINED)
     {
-        push @{$dependency_data->{edges}}, {from => $parent_job_id, to => $child_job_id};
+        push $dependency_data->{edges}->@*, {from => $parent_job_id, to => $child_job_id};
         return undef;
     }
 
@@ -1183,7 +1183,7 @@ sub _add_dependency_to_graph ($dependency_data, $parent_job_id, $child_job_id, $
         # both jobs are already part of a cluster: merge clusters unless they're already the same
         return undef if $job1_cluster_id eq $job2_cluster_id;
         my $jobs_to_move = delete $cluster->{$job2_cluster_id};
-        push @{$cluster->{$job1_cluster_id}}, @$jobs_to_move;
+        push $cluster->{$job1_cluster_id}->@*, @$jobs_to_move;
         $cluster_by_job->{$_} = $job1_cluster_id for @$jobs_to_move;
     }
     elsif ($job1_cluster_id) {
@@ -1209,7 +1209,7 @@ sub _add_dependency_to_graph ($dependency_data, $parent_job_id, $child_job_id, $
 
 sub _add_dependency_to_node ($node, $parent, $dependency_type) {
     if (my $key = OpenQA::JobDependencies::Constants::name($dependency_type)) {
-        push @{$node->{$key}}, $parent->TEST;
+        push $node->{$key}->@*, $parent->TEST;
     }
 }
 
@@ -1250,7 +1250,7 @@ sub _add_job (
     );
     $node{$_} = [] for OpenQA::JobDependencies::Constants::names;
     $visited->{$job_id} = 1;
-    push @{$dependency_data->{nodes}}, \%node;
+    push $dependency_data->{nodes}->@*, \%node;
 
     # add parents
     return $job_id if --$depth_limit <= 0;

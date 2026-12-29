@@ -167,7 +167,7 @@ sub log_setup_info ($self) {
     $msg .= "\n - worker address (WORKER_HOSTNAME): " . ($global_settings->{WORKER_HOSTNAME} // 'undetermined');
     $msg .= "\n - isotovideo version:               " . $self->isotovideo_interface_version;
     $msg .= "\n - websocket API version:            " . WEBSOCKET_API_VERSION;
-    $msg .= "\n - web UI hosts:                     " . (join ',', @{$settings->webui_hosts});
+    $msg .= "\n - web UI hosts:                     " . (join ',', $settings->webui_hosts->@*);
     $msg .= "\n - class:                            " . ($global_settings->{WORKER_CLASS} // '?');
     $msg .= "\n - no cleanup:                       " . ($self->no_cleanup ? 'yes' : 'no');
     $msg .= "\n - pool directory:                   " . $self->pool_directory;
@@ -198,7 +198,7 @@ sub capabilities ($self) {
     if ($job_state && $job_state ne 'new' && $job_state ne 'stopped') {
         push @job_ids, $current_job->id;
     }
-    push @job_ids, @{$self->pending_job_ids};
+    push @job_ids, $self->pending_job_ids->@*;
     if (@job_ids) {
         $caps->{job_id} = @job_ids > 1 ? \@job_ids : $job_ids[0];
     }
@@ -264,7 +264,7 @@ sub capabilities ($self) {
             aarch64 => ['aarch64'],
         );
         $caps->{worker_class} = join ',',
-          map { 'qemu_' . $_ } @{$supported_archs_by_cpu_archs{$caps->{cpu_arch}} // [$caps->{cpu_arch}]};
+          map { 'qemu_' . $_ } $supported_archs_by_cpu_archs{$caps->{cpu_arch}} // [$caps->{cpu_arch}]->@*;
         # TODO: check installed qemu and kvm?
     }
     $caps->{parallel_one_host_only} = $global_settings->{PARALLEL_ONE_HOST_ONLY};
@@ -288,7 +288,7 @@ sub status ($self) {
         $status{status} = 'free';
     }
     if (my $queue = $self->{_queue}) {
-        $status{pending_job_ids} = $queue->{pending_job_ids} if keys %{$queue->{pending_job_ids}};
+        $status{pending_job_ids} = $queue->{pending_job_ids} if keys $queue->{pending_job_ids}->%*;
     }
     return \%status;
 }
@@ -632,7 +632,7 @@ sub enqueue_jobs_and_accept_first ($self, $client, $job_info) {
     #       if one job fails.
 
     $self->_assert_whether_job_acceptance_possible;
-    $self->_ensure_job_guard($client, [keys %{$job_info->{data}}]) or return 0;
+    $self->_ensure_job_guard($client, [keys $job_info->{data}->%*]) or return 0;
     $self->_enqueue_job_sub_sequence($client, $self->_init_queue, $job_info->{sequence}, $job_info->{data});
     $self->_accept_or_skip_next_job_in_queue;
 }
@@ -966,9 +966,9 @@ sub _clean_pool_directory ($self) {
 
 sub is_executing_single_job ($self) { !$self->{_queue} }
 
-sub has_pending_jobs ($self) { $self->{_queue} && scalar @{$self->{_queue}->{pending_jobs}} > 0 }
+sub has_pending_jobs ($self) { $self->{_queue} && scalar $self->{_queue}->{pending_jobs}->@* > 0 }
 
-sub pending_job_ids ($self) { $self->{_queue} ? [sort keys %{$self->{_queue}->{pending_job_ids}}] : [] }
+sub pending_job_ids ($self) { $self->{_queue} ? [sort keys $self->{_queue}->{pending_job_ids}->%*] : [] }
 
 sub _find_job_in_queue ($job_id, $queue) {
     for my $job_or_sub_sequence (@$queue) {
@@ -997,7 +997,7 @@ sub current_job_ids ($self) {
     if (my $current_job = $self->current_job) {
         push @current_job_ids, $current_job->id;
     }
-    push @current_job_ids, @{$self->pending_job_ids};
+    push @current_job_ids, $self->pending_job_ids->@*;
     return \@current_job_ids;
 }
 

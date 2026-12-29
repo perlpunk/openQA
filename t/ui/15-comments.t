@@ -442,14 +442,14 @@ subtest 'editing when logged in as regular user' => sub {
     my @group_overview_urls = ('/group_overview/1001', '/parent_group_overview/1');
 
     sub no_edit_no_remove_on_other_comments_expected {
-        is @{$driver->find_elements('button.trigger-edit-button', 'css')},
+        is $driver->find_elements('button.trigger-edit-button', 'css')->@*,
           0, 'edit not displayed for other users comments';
-        is @{$driver->find_elements('button.remove-edit-button', 'css')}, 0, 'removal not displayed for regular user';
+        is $driver->find_elements('button.remove-edit-button', 'css')->@*, 0, 'removal not displayed for regular user';
     }
 
     sub only_edit_for_own_comments_expected {
-        is @{$driver->find_elements('button.trigger-edit-button', 'css')}, 1, 'own comments can be edited';
-        is @{$driver->find_elements('button.remove-edit-button', 'css')}, 0, 'no comments can be removed, even not own';
+        is $driver->find_elements('button.trigger-edit-button', 'css')->@*, 1, 'own comments can be edited';
+        is $driver->find_elements('button.remove-edit-button', 'css')->@*, 0, 'no comments can be removed, even not own';
     }
 
     subtest 'test pinned comments: ' . $_ => sub {
@@ -483,7 +483,7 @@ subtest 'editing when logged in as regular user' => sub {
         # pinned comments are not shown (pinning is only possible when commentator is operator)
         write_comment $description_test_message, 'comment with pinning for group added by regular user';
         $driver->get($group_url);
-        is scalar @{$driver->find_elements('.pinned-comment-row')}, 1, 'there shouldn\'t appear more pinned comments';
+        is scalar $driver->find_elements('.pinned-comment-row')->@*, 1, 'there shouldn\'t appear more pinned comments';
 
         # verify the number of comments we have added so far for easier debugging in case subsequent tests fail
         my $group_id = (split m{/}, $group_url)[-1];
@@ -492,15 +492,15 @@ subtest 'editing when logged in as regular user' => sub {
 
         wait_for_ajax;
         # pagination present
-        is scalar @{$driver->find_elements('.comments-pagination a')}, 1, 'one pagination button present';
+        is scalar $driver->find_elements('.comments-pagination a')->@*, 1, 'one pagination button present';
         $driver->get($group_url . '?comments_limit=2');
         wait_for_ajax;
         my @pagination_buttons = $driver->find_elements('.comments-pagination a', 'css');
         is scalar @pagination_buttons, 4, 'four pagination buttons present (one is >>)';
-        is scalar @{$driver->find_elements('.comment-row')}, 2, 'only 2 comments present';
+        is scalar $driver->find_elements('.comment-row')->@*, 2, 'only 2 comments present';
         $pagination_buttons[2]->click();
         wait_for_ajax;
-        wait_until sub { scalar @{$driver->find_elements('.comment-row')} == 1 }, 'only 1 comment present on last page';
+        wait_until sub { scalar $driver->find_elements('.comment-row')->@* == 1 }, 'only 1 comment present on last page';
       }
       for (@group_overview_urls);
 };

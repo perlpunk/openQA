@@ -501,7 +501,7 @@ sub _engine_workit_step_2 ($job, $job_settings, $vars, $shared_cache, $callback)
 
     my $container
       = container(clean_cgroup => 1, pre_migrate => 1, cgroups => $cgroup, process => $child, subreaper => 0);
-    $container->on(container_error => sub ($cont, $e) { log_error("Container error: @{$e}", channels => 'worker') });
+    $container->on(container_error => sub ($cont, $e) { log_error("Container error: $e->@*", channels => 'worker') });
 
     log_info('Starting isotovideo container');
     $worker->update_job_guard_expiration;

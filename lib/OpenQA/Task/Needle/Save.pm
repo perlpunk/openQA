@@ -31,10 +31,10 @@ sub _json_validation ($json) {
     die 'no area defined' unless ref $djson->{area} eq 'ARRAY' && exists $djson->{area}[0];
     die 'no tag defined' unless ref $djson->{tags} eq 'ARRAY' && exists $djson->{tags}[0];
 
-    my @not_ocr_area = grep { ($_->{type} // '') ne 'ocr' } @{$djson->{area}};
+    my @not_ocr_area = grep { ($_->{type} // '') ne 'ocr' } $djson->{area}->@*;
     die 'Cannot create a needle with only OCR areas' if scalar(@not_ocr_area) == 0;
 
-    foreach my $area (@{$djson->{area}}) {
+    foreach my $area ($djson->{area}->@*) {
         die 'area is no object' unless ref $area eq 'HASH';
         die 'area without xpos' unless exists $area->{xpos};
         die 'area without ypos' unless exists $area->{ypos};

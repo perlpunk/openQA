@@ -82,7 +82,7 @@ sub _load_throttling_parameters ($app, $res, $throttling) {
     for my $item (split /,/, $throttling) {
         next unless $item;
         my ($k, $s, $r) = $item =~ /$U/;
-        push @{$res->{$k} //= []}, {scale => $s, reference => $r // 0};
+        push $res->{$k}->@*, {scale => $s, reference => $r // 0};
     }
 }
 
@@ -95,7 +95,7 @@ sub _load_throttling_patterns ($app, $res, $throttling_patterns) {
     for my $item (split /\s*,\s*/, $throttling_patterns) {
         next unless $item;
         my ($k, $adj, $op, $ignored, $regex_str) = $item =~ qr/^$pattern_def$/i;
-        push @{$res->{$k} //= []},
+        push $res->{$k}->@*,
           {adjustment => $adj, operator => $op, regex => qr/$regex_str/, regex_str => $regex_str};
     }
 }
@@ -447,7 +447,7 @@ sub read_config ($app) {
         }
     }
     my $minion_task_triggers = $config->{minion_task_triggers};
-    $minion_task_triggers->{$_} = [split /\s+/, $minion_task_triggers->{$_}] for keys %{$minion_task_triggers};
+    $minion_task_triggers->{$_} = [split /\s+/, $minion_task_triggers->{$_}] for keys $minion_task_triggers->%*;
     if (my $minion_fail_job_blocklist = $config->{influxdb}->{ignored_failed_minion_jobs}) {
         $config->{influxdb}->{ignored_failed_minion_jobs} = [split /\s+/, $minion_fail_job_blocklist];
     }
@@ -578,7 +578,7 @@ sub setup_app_defaults ($server) {
     $server->defaults(current_version => detect_current_version($server->app->home));
 }
 
-sub setup_template_search_path ($server) { unshift @{$server->renderer->paths}, '/etc/openqa/templates' }
+sub setup_template_search_path ($server) { unshift $server->renderer->paths->@*, '/etc/openqa/templates' }
 
 sub setup_plain_exception_handler ($app) {
     $app->routes->any('/*whatever' => {whatever => ''})->to(status => 404, text => 'Not found');
@@ -606,7 +606,7 @@ sub setup_mojo_tmpdir () {
 }
 
 sub load_plugins ($server, $monitoring_root_route = undef, %options) {
-    push @{$server->plugins->namespaces}, 'OpenQA::WebAPI::Plugin';
+    push $server->plugins->namespaces->@*, 'OpenQA::WebAPI::Plugin';
     $server->plugin($_) for qw(Helpers MIMETypes CSRF REST Gru YAML);
     $server->plugin('AuditLog') if $server->config->{global}{audit_enabled};
     $server->plugin('MCP') if $server->config->{global}{mcp_enabled} eq 'read-only';
@@ -636,7 +636,7 @@ sub load_plugins ($server, $monitoring_root_route = undef, %options) {
     }
 
     # Read configurations expected by plugins.
-    OpenQA::Setup::update_config($server->config, @{$server->plugins->namespaces}, 'OpenQA::WebAPI::Auth');
+    OpenQA::Setup::update_config($server->config, $server->plugins->namespaces->@*, 'OpenQA::WebAPI::Auth');
 }
 
 sub set_secure_flag_on_cookies ($c) {

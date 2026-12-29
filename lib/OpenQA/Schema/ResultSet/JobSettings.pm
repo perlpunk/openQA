@@ -50,7 +50,7 @@ sub jobs_for_setting ($self, $options) {
 
     # Match list values
     my @jobs;
-    for my $row (@{$sth->fetchall_arrayref}) {
+    for my $row ($sth->fetchall_arrayref->@*) {
         my ($job_id, $value) = @$row;
         push @jobs, $job_id if $value =~ /(?:^|,)$list_value(?:$|,)/;
     }

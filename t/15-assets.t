@@ -130,9 +130,9 @@ $jobA->update({state => SETUP});
 # test asset is not assigned to scheduled jobs after duping
 my $jobA_id = $jobA->id;
 my $res = job_restart([$jobA_id]);
-is @{$res->{duplicates}}, 1, 'one duplicate';
-is @{$res->{errors}}, 0, 'no errors' or always_explain $res->{errors};
-is @{$res->{warnings}}, 0, 'no warnings' or always_explain $res->{warnings};
+is $res->{duplicates}->@*, 1, 'one duplicate';
+is $res->{errors}->@*, 0, 'no errors' or always_explain $res->{errors};
+is $res->{warnings}->@*, 0, 'no warnings' or always_explain $res->{warnings};
 
 my $duplicate_id = $res->{duplicates}->[0]->{$jobA_id} or BAIL_OUT "unable to restart $jobA_id";
 my $cloneA = $schema->resultset('Jobs')->find($duplicate_id);
@@ -403,7 +403,7 @@ subtest 'concurrent asset creation' => sub {
         note "starting job post, $settings[0]->{TEST} first";
         $t->post_ok('/api/v1/jobs', form => \%combined_settings)
           ->status_is(200, "posted jobs, $settings[0]->{TEST} first");
-        ok my @job_ids = values %{$t->tx->res->json->{ids}}, 'IDs returned for jobs'
+        ok my @job_ids = values $t->tx->res->json->{ids}->%*, 'IDs returned for jobs'
           or always_explain $t->tx->res->body;
         note "concluded job post, $settings[0]->{TEST} first";
         return \@job_ids;

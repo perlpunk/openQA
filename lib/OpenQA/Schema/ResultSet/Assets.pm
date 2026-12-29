@@ -266,7 +266,7 @@ sub status ($self, %options) {
         my $largest_group_id = 0;    # default to "zero group" for groupless assets
         my $largest_parent_id = undef;
         my $largest_size = 0;
-        my @groups = sort { $a <=> $b } keys %{$asset->{groups}};
+        my @groups = sort { $a <=> $b } keys $asset->{groups}->%*;
         my $asset_name = $asset->{name};
         my $asset_size = $asset->{size} // 0;
 

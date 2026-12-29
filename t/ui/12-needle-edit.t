@@ -301,7 +301,7 @@ subtest 'Needle editor layout' => sub {
 
     $decode_textarea = decode_utf8_json(element_prop('needleeditor_textarea'));
     # the value already defined in t/data/default-needle.json
-    is @{$decode_textarea->{area}}, 2, 'exclude areas always present';
+    is $decode_textarea->{area}->@*, 2, 'exclude areas always present';
     is $decode_textarea->{area}[0]->{xpos}, 0, 'xpos correct';
     is $decode_textarea->{area}[0]->{ypos}, 0, 'ypos correct';
     is $decode_textarea->{area}[0]->{width}, 384, 'width correct';
@@ -477,7 +477,7 @@ subtest 'Verify new needle\'s JSON' => sub {
 
     # check new needle json is correct
     my $match = 0;
-    for my $tag (@{$decoded_json->{tags}}) {
+    for my $tag ($decoded_json->{tags}->@*) {
         $match = 1 if ($tag eq 'test-overwritetag');
     }
     is $match, 1, 'found new tag in new needle';

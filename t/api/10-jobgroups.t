@@ -268,7 +268,7 @@ subtest 'create job group' => sub() {
 
     $t->get_ok('/dashboard_build_results.json')->status_is(200);
     my $res = $t->tx->res->json;
-    is @{$res->{results}}, 2, 'empty job groups are not shown on index page';
+    is $res->{results}->@*, 2, 'empty job groups are not shown on index page';
 
     my $event = OpenQA::Test::Case::find_most_recent_event($schema, 'jobgroup_create');
     is $event->{id}, $cool_group_id, 'event contains group id';
@@ -413,7 +413,7 @@ subtest 'expired jobs listed only if they still hold results' => sub {
     );
     my @expected = sort { $a <=> $b } @job_id_by_desc{'results present', 'result size unknown'};
     $t->get_ok('/api/v1/job_groups/' . $group->id . '/jobs?expired=1')->status_is(200);
-    is_deeply [sort { $a <=> $b } @{$t->tx->res->json->{ids}}], \@expected,
+    is_deeply [sort { $a <=> $b } $t->tx->res->json->{ids}->@*], \@expected,
       'only expired jobs with results or unknown result size listed'
       or always_explain $t->tx->res->json;
     $schema->txn_rollback;

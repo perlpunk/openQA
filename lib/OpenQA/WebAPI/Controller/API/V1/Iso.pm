@@ -138,7 +138,7 @@ sub validate_create_parameters ($self) {
     my $error = 'Error: missing parameters:';
     my $log = $self->log;
     for my $k (MANDATORY_PARAMETERS) {
-        $log->debug(@{$validation->error($k)}) if $validation->has_error($k);
+        $log->debug($validation->error($k)->@*) if $validation->has_error($k);
         $error .= ' ' . $k if $validation->has_error($k);
     }
     $self->render(text => $error, status => 400);

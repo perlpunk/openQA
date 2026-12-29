@@ -59,7 +59,7 @@ subtest 'we see activity view, test templates, groups, machines' => sub {
 };
 subtest 'we do not see users, audit' => sub {
     for my $item ('Users', 'Needles', 'Audit log') {
-        ok !scalar @{$driver->find_elements($item, 'link_text')}, "can not see $item";
+        ok !scalar $driver->find_elements($item, 'link_text')->@*, "can not see $item";
     }
 };
 

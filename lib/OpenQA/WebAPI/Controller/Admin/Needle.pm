@@ -90,9 +90,9 @@ sub module ($self) {
     my $needle = $schema->resultset('Needles')->find($self->param('needle_id'))->name;
 
     my $index = 1;
-    for my $detail (@{$module->results->{details}}) {
+    for my $detail ($module->results->{details}->@*) {
         last if $needle eq ($detail->{needle} // '');
-        last if any { $needle eq ($_->{name} // '') } @{$detail->{needles} || []};
+        last if any { $needle eq ($_->{name} // '') } $detail->{needles} || []->@*;
         $index++;
     }
     $self->redirect_to('step', testid => $module->job_id, moduleid => $module->name(), stepid => $index);

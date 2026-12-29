@@ -59,13 +59,13 @@ like $driver->find_element_by_id('summary')->get_text(),
 
 is $driver->get('/?limit_builds=1'), 1, 'index page accepts limit_builds parameter';
 wait_for_ajax;
-is scalar @{$driver->find_elements('.h4', 'css')}, 2, 'only one build per group shown';
+is scalar $driver->find_elements('.h4', 'css')->@*, 2, 'only one build per group shown';
 is $driver->get('/?time_limit_days=0.02&limit_builds=100000'), 1, 'index page accepts time_limit_days parameter';
 wait_for_ajax;
-is scalar @{$driver->find_elements('.h4', 'css')}, 0, 'no builds shown';
+is scalar $driver->find_elements('.h4', 'css')->@*, 0, 'no builds shown';
 is $driver->get('/?time_limit_days=0.05&limit_builds=100000'), 1, 'index page accepts time_limit_days parameter';
 wait_for_ajax;
-is scalar @{$driver->find_elements('.h4', 'css')}, 2, 'only the one hour old builds are shown';
+is scalar $driver->find_elements('.h4', 'css')->@*, 2, 'only the one hour old builds are shown';
 
 # group overview
 $driver->find_element_by_link_text('opensuse')->click();
@@ -80,11 +80,11 @@ is $driver->find_element('#group_description a')->get_attribute('href'),
   'https://bugzilla.suse.com/show_bug.cgi?id=1234',
   'bugref in description rendered as link';
 $driver->get('/group_overview/1002');
-is scalar @{$driver->find_elements('#group_description', 'css')},
+is scalar $driver->find_elements('#group_description', 'css')->@*,
   0, 'group description frame is not shown if none present';
-is scalar @{$driver->find_elements('option[value*="400"]', 'css')}, 0,
+is scalar $driver->find_elements('option[value*="400"]', 'css')->@*, 0,
   'job_limit 400 below job_group_overview_max_unauth_builds_limit not shown';
-is scalar @{$driver->find_elements('option[value*="300"]', 'css')}, 1,
+is scalar $driver->find_elements('option[value*="300"]', 'css')->@*, 1,
   'job_limit 300 = job_group_overview_max_unauth_builds_limit is shown';
 is $driver->get($build_url . '?limit_builds=2'), 1, 'group overview page accepts query parameter, too';
 $driver->get($build_url . '?limit_builds=4711');
@@ -99,7 +99,7 @@ $driver->get($build_url . '?fullscreen=1&interval=4711');
 is $driver->find_element('select[name=interval] option[value*="4711"][selected]')->get_text(), 4711,
   'select has custom interval 4711';
 $driver->get($build_url . '?limit_builds=0');
-is scalar @{$driver->find_elements('div.build-row .h4', 'css')}, 0, 'all builds filtered out';
+is scalar $driver->find_elements('div.build-row .h4', 'css')->@*, 0, 'all builds filtered out';
 is $driver->find_element('h2')->get_text(), 'Last Builds for opensuse',
   'group name shown correctly when all builds filtered out';
 
@@ -113,7 +113,7 @@ my $actual_url = $driver->get_current_url();
 unlike $actual_url, qr/limit_builds=400/, 'url query does not show previous limit_builds';
 like $actual_url, qr/1001\?limit_builds=50/, 'url query has unique limit_builds entry';
 $driver->find_element('label[for=cb_only_tagged]')->click();
-is scalar @{$driver->find_elements('.h4', 'css')}, 0, 'no tagged builds exist';
+is scalar $driver->find_elements('.h4', 'css')->@*, 0, 'no tagged builds exist';
 $driver->find_element('select[name=limit_builds]')->click();
 $driver->find_element('option[value*="400"]')->click();
 $actual_url = $driver->get_current_url();
@@ -121,7 +121,7 @@ unlike $actual_url, qr/limit_builds=50/, 'url query updates only limit_builds en
 like $actual_url, qr/limit_builds=400/, 'url query updates only limit_builds entry and shows new selection';
 like $actual_url, qr/only_tagged=1/, 'url query contains tag settings';
 $driver->find_element('label[for=cb_fullscreen]')->click();
-is scalar @{$driver->find_elements('#cb_fullscreen[checked]', 'css')}, 1, 'fullscreen on';
+is scalar $driver->find_elements('#cb_fullscreen[checked]', 'css')->@*, 1, 'fullscreen on';
 $actual_url = $driver->get_current_url();
 like $actual_url, qr/fullscreen=1/, 'url query contains fullscreen';
 $driver->find_element('select[name=interval]')->click();
@@ -136,21 +136,21 @@ my $res = OpenQA::Test::Case::trim_whitespace($driver->find_element_by_id('more_
 is $res, q{Limit to 10 20 50 100 400 builds Only show tagged builds}, 'more builds can be requested';
 is $driver->get('/?group=opensuse'), 1, 'group parameter is not exact by default';
 wait_for_ajax;
-is scalar @{$driver->find_elements('h2', 'css')}, 2, 'both job groups shown';
+is scalar $driver->find_elements('h2', 'css')->@*, 2, 'both job groups shown';
 is $driver->get('/?group=test'), 1, 'group parameter filters as expected';
 wait_for_ajax;
-is scalar @{$driver->find_elements('h2', 'css')}, 1, 'only one job group shown';
+is scalar $driver->find_elements('h2', 'css')->@*, 1, 'only one job group shown';
 is $driver->find_element_by_link_text('opensuse test')->get_text, 'opensuse test';
 is $driver->get('/?group=opensuse$'), 1, 'group parameter can be used for exact matching, though';
 wait_for_ajax;
-is scalar @{$driver->find_elements('h2', 'css')}, 1, 'only one job group shown';
+is scalar $driver->find_elements('h2', 'css')->@*, 1, 'only one job group shown';
 is $driver->find_element_by_link_text('opensuse')->get_text, 'opensuse';
 is $driver->get('/?group=opensuse$&group=test'), 1, 'multiple group parameter can be used to ease building queries';
 wait_for_ajax;
-is scalar @{$driver->find_elements('h2', 'css')}, 2, 'both job groups shown';
+is scalar $driver->find_elements('h2', 'css')->@*, 2, 'both job groups shown';
 $driver->get('/?group=');
 wait_for_ajax;
-is scalar @{$driver->find_elements('h2', 'css')}, 2, 'a single, empty group parameter has no affect';
+is scalar $driver->find_elements('h2', 'css')->@*, 2, 'a single, empty group parameter has no affect';
 
 subtest 'filter form' => sub {
     $driver->get('/');
@@ -191,13 +191,13 @@ subtest 'Ignore job groups on dashboard' => sub {
 
     $driver->get('/');
     wait_for_ajax;
-    is scalar @{$driver->find_elements('h2', 'css')}, 2, 'initially both job groups shown';
+    is scalar $driver->find_elements('h2', 'css')->@*, 2, 'initially both job groups shown';
 
     subtest 'Ignore via job group property' => sub {
         $group2->update({ignore_on_dashboard => 1});
         $driver->get('/');
         wait_for_ajax;
-        is scalar @{$driver->find_elements('h2', 'css')}, 1, 'opensuse test ignored via property';
+        is scalar $driver->find_elements('h2', 'css')->@*, 1, 'opensuse test ignored via property';
         is $driver->find_element('h2')->get_text(), 'opensuse', 'only opensuse shown';
         $group2->update({ignore_on_dashboard => 0});
     };
@@ -208,7 +208,7 @@ subtest 'Ignore job groups on dashboard' => sub {
         $parent->update({ignore_on_dashboard => 1});
         $driver->get('/');
         wait_for_ajax;
-        is scalar @{$driver->find_elements('h2', 'css')}, 1, 'parent group and its children ignored via property';
+        is scalar $driver->find_elements('h2', 'css')->@*, 1, 'parent group and its children ignored via property';
         is $driver->find_element('h2')->get_text(), 'opensuse test', 'only opensuse test (no parent) shown';
 
         $parent->update({ignore_on_dashboard => 0});

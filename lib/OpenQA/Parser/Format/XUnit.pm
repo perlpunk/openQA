@@ -77,7 +77,7 @@ sub parse ($self, $xml) {
                     $content .= $out->text . "\n";
                 }
 
-                push @{$result->{details}}, {text => $text_fn, title => $tc->{name}, result => $tc_result};
+                push $result->{details}->@*, {text => $text_fn, title => $tc->{name}, result => $tc_result};
 
                 $self->_add_output(
                     {

@@ -84,7 +84,7 @@ sub _option_hash_to_spec ($opt) {
     my $name = $opt->{name};
     my $spec = $name;
     my $aliases = $opt->{aliases};
-    $spec .= '|' . join '|', @{$opt->{aliases}} if $opt->{aliases};
+    $spec .= '|' . join '|', $opt->{aliases}->@* if $opt->{aliases};
     $spec .= '=s' if $opt->{type} // 'string' ne 'flag';
     return $spec;
 }

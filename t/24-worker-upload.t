@@ -29,7 +29,7 @@ package Test::UploadClient {
 
     sub start ($self, $tx) {
         $self->start_count($self->start_count + 1);
-        $tx->res(shift @{$self->responses});
+        $tx->res(shift $self->responses->@*);
         return $tx;
     }
 

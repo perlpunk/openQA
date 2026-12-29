@@ -46,7 +46,7 @@ OpenQA::Parser::Result::Test - OpenQA Test information result class
                                                   name     => 'wonderful_test',
                                                   script   => '/path/to/script' );
 
-    my %flags    = %{ $test->flags() };
+    my %flags    = $test->flags()->%*;
     my $category = $test->category();
     my $name     = $test->name();
     my $script   = $test->script();

@@ -18,12 +18,12 @@ sub new ($class, @args) { $class->SUPER::new(@args)->parsed_details }
 
 # Adds _source => 'parser' to all the details of the result
 sub parsed_details ($self) {
-    return $self->details([map { $_->{_source} = 'parser'; $_ } @{$self->details}]);
+    return $self->details([map { $_->{_source} = 'parser'; $_ } $self->details->@*]);
 }
 
 sub search_in_details ($self, $field, $re) {
     my $results = OpenQA::Parser::Result::OpenQA::Results->new();
-    $results->add($_) for grep { ($_->{$field} // '') =~ $re } @{$self->details};
+    $results->add($_) for grep { ($_->{$field} // '') =~ $re } $self->details->@*;
     return $results;
 }
 
@@ -69,7 +69,7 @@ OpenQA::Parser::Result::OpenQA - OpenQA result class
                                                       dents => 3,
                                                       result => 'ok' );
 
-    my @details = @{ $result->details() };
+    my @details = $result->details()->@*;
     my $dents   = $result->dents();
     my $state   = $result->result();
     my $name    = $result->name();

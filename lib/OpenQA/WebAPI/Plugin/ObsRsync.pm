@@ -102,7 +102,7 @@ sub register ($self, $app, $config) {
         $app->helper('obs_rsync.guard' => \&_guard);
 
         # Templates
-        push @{$app->renderer->paths},
+        push $app->renderer->paths->@*,
           Mojo::File->new(__FILE__)->dirname->child('ObsRsync')->child('templates')->to_string;
 
         # terminology:
