@@ -1286,7 +1286,7 @@ sub exclusively_used_screenshot_ids ($self, $links_deleted_for_job_ids = undef) 
     my $job_id = $self->id;
     # note: A dry run keeps the screenshot links of already processed candidates, so their jobs are excluded here to
     #       report the screenshots a regular run would have deleted for them.
-    my @links_deleted = $links_deleted_for_job_ids // []->@*;
+    my @links_deleted = @{$links_deleted_for_job_ids // []};
     my $not_linked_by = @links_deleted ? ' and job_id not in (' . join(',', ('?') x @links_deleted) . ')' : '';
     my $sth = $self->result_source->schema->storage->dbh->prepare(
         <<~"END_SQL"
@@ -1297,7 +1297,7 @@ sub exclusively_used_screenshot_ids ($self, $links_deleted_for_job_ids = undef) 
         END_SQL
     );
     $sth->execute($job_id, $job_id, @links_deleted);
-    return [map { $_->[0] } $sth->fetchall_arrayref // []->@*];
+    return [map { $_->[0] } @{$sth->fetchall_arrayref // []}];
 }
 
 sub num_prefix_dir ($self, $archived = undef) {

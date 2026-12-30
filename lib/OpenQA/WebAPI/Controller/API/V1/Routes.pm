@@ -46,7 +46,7 @@ sub _walk ($route, $hash, $path) {
     my $methods = $route->can('methods') ? $route->methods : $route->via;
     my $endpoint = "$path$pattern" || '/';
     $hash->{$endpoint}->{$_} = 1 for $methods || []->@*;
-    for my $child ($route->children || []->@*) {
+    for my $child (@{$route->children || []}) {
         _walk($child, $hash, "$path$pattern");
     }
 }

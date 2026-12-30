@@ -402,7 +402,7 @@ subtest 'Job aborted because backend process died' => sub {
     wait_until_job_status_ok($job, 'accepted');
     $job->start;
     wait_until_job_status_ok($job, 'stopped');
-    is $client->sent_messages->@*[-1]->{reason}, "backend died: $extended_reason", 'reason propagated'
+    is $client->sent_messages->@[-1]->{reason}, "backend died: $extended_reason", 'reason propagated'
       or always_explain $client->sent_messages;
 
     $state_file->remove;
@@ -426,7 +426,7 @@ subtest 'Job aborted because backend process died, multiple lines' => sub {
     $job->start;
     wait_until_job_status_ok($job, 'stopped');
 
-    is $client->sent_messages->@*[-1]->{reason}, 'died: Lorem ipsum', 'only first line added to reason'
+    is $client->sent_messages->@[-1]->{reason}, 'died: Lorem ipsum', 'only first line added to reason'
       or always_explain $client->sent_messages;
 
     $state_file->remove;
@@ -450,7 +450,7 @@ subtest 'Job aborted, broken state file' => sub {
     $job->start;
     combined_like { wait_until_job_status_ok($job, 'stopped') } qr/failed to parse.*JSON/, 'warning about corrupt JSON';
     is
-      $client->sent_messages->@*[-1]->{reason},
+      $client->sent_messages->@[-1]->{reason},
       'terminated prematurely: Encountered corrupted state file, see log output for details', 'reason propagated'
       or always_explain $client->sent_messages;
     combined_like {
@@ -474,7 +474,7 @@ subtest 'Job aborted, statefile contains result' => sub {
     $state_file->spew(q({"msg": "test", "result": "incomplete"}));
     my $job = OpenQA::Worker::Job->new($worker, $client, {id => 8, URL => $engine_url});
     $job->_set_job_done('test-reason', {}, undef);
-    is $client->sent_messages->@*[-1]->{result}, 'incomplete', 'result propagated'
+    is $client->sent_messages->@[-1]->{result}, 'incomplete', 'result propagated'
       or always_explain $client->sent_messages;
     $state_file->remove;
     $client->sent_messages([])->websocket_connection->sent_messages([]);
@@ -1920,7 +1920,7 @@ subtest 'override job reason when qemu terminated with known issues by parsing a
             $job->start;
             wait_until_job_status_ok($job, 'stopped');
         }, $known_issue->{log_message} // qr//, 'message logged';
-        my $result = $client->sent_messages->@*[-1];
+        my $result = $client->sent_messages->@[-1];
         is $result->{result}, 'incomplete', 'job result is incomplete';
         like $result->{reason}, qr/$known_issue->{reason}/, "The job incomplete with reason: $known_issue->{reason}";
     }

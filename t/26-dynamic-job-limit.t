@@ -82,7 +82,7 @@ sub test_dynamic_limit (%args) {
         my $dl = OpenQA::Scheduler::DynamicLimit->new;
         $dl->effective_limit($args{initial}) if defined $args{initial};
         $args{block} ? $dl->block_adjustment_for : $dl->force_next_adjustment;
-        my %conf = (threshold => 8, critical => 16, max => 200, $args{config} // {}->%*);
+        my %conf = (threshold => 8, critical => 16, max => 200, %{$args{config} // {}});
         my $limit = $dl->current_limit(_config(%conf));
         is $limit, $args{expected}, $args{message} // "limit is $args{expected}";
     };
