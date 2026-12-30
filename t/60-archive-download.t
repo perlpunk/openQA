@@ -99,7 +99,7 @@ subtest 'ZIP archive download and categorization' => sub {
         is $zip->read($fh), AZ_OK, "ZIP archive for category '$cat' is structurally valid";
 
         ok $zip->memberNamed($_), "Category '$cat' archive correctly includes: $_" for $tc->{expected}->@*;
-        ok !$zip->memberNamed($_), "Category '$cat' archive correctly excludes: $_" for $tc->{unexpected} // []->@*;
+        ok !$zip->memberNamed($_), "Category '$cat' archive correctly excludes: $_" for @{$tc->{unexpected} // []};
     }
 };
 

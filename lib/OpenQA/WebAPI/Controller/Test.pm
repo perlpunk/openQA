@@ -458,7 +458,7 @@ sub details ($self) {
 
     my @ret;
     my $modules = read_test_modules($job) // {};
-    for my $module ($modules->{modules} // []->@*) {
+    for my $module (@{$modules->{modules} // []}) {
         delete $_->{needles} for $module->{details}->@*;
         my $hash = {
             name => $module->{name},

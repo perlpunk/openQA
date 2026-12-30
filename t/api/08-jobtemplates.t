@@ -467,13 +467,13 @@ is_deeply $t->app->validate_yaml($yaml, $schema_filename, 1), ['/products: Missi
   or always_explain dump_yaml($yaml);
 $yaml->{products}{$product} = {version => '42.1', flavor => 'DVD'};
 is_deeply
-  $t->app->validate_yaml($yaml, $schema_filename, 1)->@*[0],
+  $t->app->validate_yaml($yaml, $schema_filename, 1)->@[0],
   "/products/$product/distri: Missing property.", 'No distri specified'
   or always_explain dump_yaml($yaml);
 $yaml->{products}{$product}{distri} = 'sle';
 delete $yaml->{products}{$product}{flavor};
 is_deeply
-  $t->app->validate_yaml($yaml, $schema_filename, 1)->@*[0],
+  $t->app->validate_yaml($yaml, $schema_filename, 1)->@[0],
   "/products/$product/flavor: Missing property.", 'No flavor specified'
   or always_explain dump_yaml($yaml);
 $yaml->{products}{$product}{flavor} = 'DVD';
@@ -484,7 +484,7 @@ is_deeply
   or always_explain dump_yaml($yaml);
 $yaml->{products}{$product}{distribution} = 'sle';
 is_deeply
-  $t->app->validate_yaml($yaml, $schema_filename, 1)->@*[0],
+  $t->app->validate_yaml($yaml, $schema_filename, 1)->@[0],
   "/products/$product: Properties not allowed: distribution.", 'Invalid product property specified'
   or always_explain dump_yaml($yaml);
 delete $yaml->{products}{$product}{distribution};
@@ -1019,7 +1019,7 @@ subtest 'Create and modify groups with YAML' => sub {
         $job_templates_mock->redefine(create_or_update_job_template => sub { die 'pretend something is wrong' });
         $t->post_ok("/api/v1/job_templates_scheduling/$job_group_id3", form => \%form);
         $t->status_is(500);
-        my $error = join '', $t->tx->res->json->{error} // []->@*;
+        my $error = join '', @{$t->tx->res->json->{error} // []};
         like $error, qr/internal server error/is, 'only generic server error logged';
         unlike $error, qr/pretend something is wrong/, 'concrete error not logged';
         like shift @logged_errors, qr/pretend something is wrong at/, 'concrete error logged';

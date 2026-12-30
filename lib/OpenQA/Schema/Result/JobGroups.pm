@@ -473,7 +473,7 @@ sub _parse_job_template_products ($yaml_products_for_arch, $yaml_defaults_for_ar
                     $testsuite_name = $attr->{testsuite};
                 }
                 if ($attr->{settings}) {
-                    %$settings = ($settings // {}->%*, $attr->{settings}->%*);
+                    %$settings = (($settings // {})->%*, $attr->{settings}->%*);
                 }
                 if (defined $attr->{description}) {
                     $description = $attr->{description};

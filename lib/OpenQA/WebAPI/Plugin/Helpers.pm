@@ -211,7 +211,7 @@ sub register ($self, $app, $config) {
             my $text = "$res $key";
             my $link_or_text = $url
               ? sub {
-                $url->query($progress_bar_query_by_key{$key} // [result => $key]->@*);
+                $url->query(@{$progress_bar_query_by_key{$key} // [result => $key]});
                 $c->tag('a', href => $url->query($params->{query_params}), $text);
               }
               : $text;
@@ -450,7 +450,7 @@ sub _compose_job_overview_search_args ($c) {
     # add simple query params to search args
     for my $arg (qw(distri version flavor test)) {
         next unless $v->is_valid($arg);
-        my @params = $v->every_param($arg) // []->@*;
+        my @params = @{$v->every_param($arg) // []};
         $search_args{$arg} = @params == 1 ? $params[0] : {-in => \@params} if @params;
     }
 

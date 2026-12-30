@@ -15,7 +15,7 @@ has 'deadline';
 sub _error_from_json ($self, $json) {
     return $json->{error} if defined $json->{error};
     my $failed = $json->{failed} // $json->{failed_job_info} // [];
-    return join "\n", grep { length } map { $_->{error_message} // join ' ', $_->{error_messages} // []->@* } @$failed;
+    return join "\n", grep { length } map { $_->{error_message} // join ' ', @{$_->{error_messages} // []} } @$failed;
 }
 
 sub _populate_job_ids ($self, $results, $job_ids) {

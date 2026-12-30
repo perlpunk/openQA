@@ -883,7 +883,7 @@ subtest 'websocket proxy (connection from client to live view handler not mocked
         # check whether usual cleanup happened here, too
         wait_for_finished_handled();
         is $developer_sessions->find(99961)->ws_connection_count, 0, 'ws connection finished';
-        is scalar $t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []->@*,
+        is @{$t_livehandler->app->devel_java_script_transactions_by_job->{99961} // []},
           0, 'devel js transactions cleaned';
         is $t_livehandler->app->cmd_srv_transactions_by_job->{99961},
           undef, 'command server transaction cleaned up after version mismatch';
