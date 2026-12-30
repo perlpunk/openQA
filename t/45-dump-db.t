@@ -104,7 +104,7 @@ subtest 'Atomic success creates final dump and leaves no temp file' => sub {
     ok -f $final_file, "dump file $today_dump exists";
     is $final_file->slurp, "valid-dump-content\n", 'dump file contains expected content';
 
-    is scalar @{leftover_tmp($dump_dir)}, 0, 'no hidden temporary dump files remain after success';
+    is leftover_tmp($dump_dir)->@*, 0, 'no hidden temporary dump files remain after success';
 };
 
 subtest 'Atomic failure preserves existing dump and cleans up temp file' => sub {
@@ -120,7 +120,7 @@ subtest 'Atomic failure preserves existing dump and cleans up temp file' => sub 
     ok -f $final_file, "pre-existing $today_dump still exists";
     is $final_file->slurp, "original-intact-dump\n", 'original dump remains byte-identical after failed run';
 
-    is scalar @{leftover_tmp($dump_dir)}, 0, 'temporary in-flight dump was removed by trap on failure';
+    is leftover_tmp($dump_dir)->@*, 0, 'temporary in-flight dump was removed by trap on failure';
 };
 
 subtest 'Signal termination triggers cleanup and exits with signal exit code' => sub {
@@ -130,7 +130,7 @@ subtest 'Signal termination triggers cleanup and exits with signal exit code' =>
     ok !$success, 'dump-db fails on SIGTERM';
     is $exit, 143, 'dump-db exits with 143 on SIGTERM';
 
-    is scalar @{leftover_tmp($dump_dir)}, 0, 'temporary in-flight dump was removed by trap on signal';
+    is leftover_tmp($dump_dir)->@*, 0, 'temporary in-flight dump was removed by trap on signal';
 };
 
 subtest 'Pruning removes dumps older than retention and stale tmp files' => sub {

@@ -33,7 +33,7 @@ plan skip_all => 'Install Selenium::Remote::WDKeys to run this test'
 # List with no parameters
 #
 $driver->title_is('openQA', 'on main page');
-my @build_headings = @{wait_for_element_count('.h4', 4, description => '4 builds shown')};
+my @build_headings = wait_for_element_count('.h4', 4, description => '4 builds shown')->@*;
 
 subtest 'Back to top button' => sub {
     my $check_visibility

@@ -211,7 +211,7 @@ subtest 'job lock for throttling' => sub {
     subtest 'releasing locks' => sub {
         undef $guard_1;
         undef $guard_2;
-        is @{get_locks()}, 0, 'locks are released by setting guards to undef';
+        is get_locks()->@*, 0, 'locks are released by setting guards to undef';
         ($available, $error) = $worker->check_availability;
         is $error, undef, 'availability error cleared';
         is $worker->{_guard_or_error}, undef, 'guard/error cleared';
@@ -1193,7 +1193,7 @@ subtest 'handle critical error' => sub {
 
 subtest 'resolving 127.0.0.1 without relying on getaddrinfo()' => sub {
     combined_like {
-        is_deeply [sort keys %{getaddrinfo('127.0.0.1', 1)}],
+        is_deeply [sort keys getaddrinfo('127.0.0.1', 1)->%*],
         [qw(addr canonname family protocol socktype)],
         'got expected fields'
       } qr/Running patched getaddrinfo/s,

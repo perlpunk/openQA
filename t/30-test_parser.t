@@ -85,7 +85,7 @@ package Dummy2to {    # uncoverable statement count:2
         $self->@* = qw(a b c);
         return $self;
     }
-    sub to_array { [@{+shift}] }
+    sub to_array { [shift->@*] }
 }    # uncoverable statement
 
 package Dummy3to {    # uncoverable statement count:2
@@ -97,7 +97,7 @@ package Dummy3to {    # uncoverable statement count:2
         $self->{foobar} = 'barbaz';
         return $self;
     }
-    sub to_hash { return {%{+shift}} }
+    sub to_hash { return {shift->%*} }
 }    # uncoverable statement
 
 package Dummy3 {    # uncoverable statement count:2

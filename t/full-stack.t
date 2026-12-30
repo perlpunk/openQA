@@ -108,7 +108,7 @@ sub check_scheduled_job_and_wait_for_free_worker ($worker_class) {
     # check whether the job we expect to be scheduled is actually scheduled
     # note: After all this is a test so it might uncover problems and then it is useful to have further
     #       information to know what's wrong.
-    my @scheduled_jobs = values %{OpenQA::Scheduler::Model::Jobs->singleton->determine_scheduled_jobs};
+    my @scheduled_jobs = values OpenQA::Scheduler::Model::Jobs->singleton->determine_scheduled_jobs->%*;
     my $relevant_jobs = 0;
     for my $job (@scheduled_jobs) {
         ++$relevant_jobs if List::Util::any { $_ eq $worker_class } $job->{worker_classes}->@*;

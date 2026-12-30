@@ -315,9 +315,9 @@ subtest 'Needle editor layout' => sub {
 
     # toggling 'take matches' has no effect
     $driver->find_element_by_xpath('//input[@value="inst-timezone"]')->click();
-    is @{decode_utf8_json(element_prop('needleeditor_textarea'))->{area}}, 2, 'exclude areas always present';
+    is decode_utf8_json(element_prop('needleeditor_textarea'))->{area}->@*, 2, 'exclude areas always present';
     $driver->find_element_by_xpath('//input[@value="inst-timezone"]')->click();
-    is @{decode_utf8_json(element_prop('needleeditor_textarea'))->{area}}, 2, 'no duplicated exclude areas present';
+    is decode_utf8_json(element_prop('needleeditor_textarea'))->{area}->@*, 2, 'no duplicated exclude areas present';
 
     # select needle to take image from
     $driver->execute_script("document.getElementById('image_select').selectedIndex = 1; loadBackground();");

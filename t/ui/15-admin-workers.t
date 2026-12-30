@@ -363,7 +363,7 @@ subtest 'host previous jobs table' => sub {
     );
     @entries = ();
     wait_for {
-        @entries = map { $_->[0] } @{map_elements('#previous_host_jobs tbody tr td', 'e.textContent.trim()')};
+        @entries = map { $_->[0] } map_elements('#previous_host_jobs tbody tr td', 'e.textContent.trim()')->@*;
         @entries == @expected && $entries[0] =~ /Factory/ && $entries[4] =~ /NET/
     }
     'host previous jobs sorted by completion time ascending';
@@ -396,7 +396,7 @@ subtest 'host previous jobs slot column sorts by worker instance number' => sub 
     my @slots;
     wait_for {
         @slots
-          = map { $_->[0] } @{map_elements('#previous_host_jobs tbody tr td:nth-child(2)', 'e.textContent.trim()')};
+          = map { $_->[0] } map_elements('#previous_host_jobs tbody tr td:nth-child(2)', 'e.textContent.trim()')->@*;
         @slots == 3 && "@slots" eq ':1 :2 :3'
     }
     'slot column sorted by worker instance number ascending';

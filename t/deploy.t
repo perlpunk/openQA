@@ -25,7 +25,7 @@ use List::Util 'min';
 # find the oldest still supported schema version which is defined by the oldest deploy folder
 # which is still present
 my $oldest_still_supported_schema_version
-  = min(@{path($FindBin::Bin, '../dbicdh/PostgreSQL/deploy')->list({dir => 1})->map('basename')});
+  = min path($FindBin::Bin, '../dbicdh/PostgreSQL/deploy')->list({dir => 1})->map('basename')->@*;
 ok $oldest_still_supported_schema_version, 'found oldest still supported schema version';
 
 sub ensure_schema_is_created_and_empty ($schema) {

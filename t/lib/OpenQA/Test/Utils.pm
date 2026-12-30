@@ -253,7 +253,7 @@ sub _setup_sigchld_handler ($child_name, $ipc_run_harness) {
     # adds the PIDs from the specified $ipc_run_harness to the PIDs considered by $SIGCHLD_HANDLER and
     # ensures $SIGCHLD_HANDLER is called
     $RELEVANT_CHILD_PIDS{$_} = $child_name
-      for @{_pids_from_ipc_run_harness($ipc_run_harness, "IPC harness for $child_name contains no PIDs")};
+      for _pids_from_ipc_run_harness($ipc_run_harness, "IPC harness for $child_name contains no PIDs")->@*;
     $SIG{CHLD} = $SIGCHLD_HANDLER;
     return $ipc_run_harness;
 }
@@ -261,7 +261,7 @@ sub _setup_sigchld_handler ($child_name, $ipc_run_harness) {
 sub stop_service ($h, $forced = undef) {
     return unless $h;
 
-    delete $RELEVANT_CHILD_PIDS{$_} for @{_pids_from_ipc_run_harness($h)};
+    delete $RELEVANT_CHILD_PIDS{$_} for _pids_from_ipc_run_harness($h)->@*;
     if ($forced) {
         $h->kill_kill(grace => 3);
     }
