@@ -209,13 +209,13 @@ sub failed_module_inputs ($job) {
     my %attrs = (order_by => 't_updated', rows => JOB_INVESTIGATE_FAILURE_MODULES_MAX);
     my $modules = $job->modules->search({result => 'failed'}, \%attrs);
     while (my $module = $modules->next) {
-        my @steps = grep { ($_->{result} // '') eq 'fail' } $module->results->{details} // []->@*;
+        my @steps = grep { ($_->{result} // '') eq 'fail' } @{$module->results->{details} // []};
         my @traced = map { /(\S+\.(?:pm|py)) line \d+/g } map { $_->{text_data} // () } @steps;
         push @modules, [\@traced, $module->script];
         for my $step (@steps) {
-            push @needles, map { $_->{json} // () } $step->{needles} // []->@*;
+            push @needles, map { $_->{json} // () } @{$step->{needles} // []};
             my @missing = ($step->{text_data} // '') =~ /no candidate needle with tag\(s\) '([^']+)'/g;
-            push @tags, grep { /^[A-Za-z0-9_.:+-]+$/ } $step->{tags} // []->@*, map { split /[\s,]+/ } @missing;
+            push @tags, grep { /^[A-Za-z0-9_.:+-]+$/ } @{$step->{tags} // []}, map { split /[\s,]+/ } @missing;
         }
     }
     return \@modules, [uniq @needles], [uniq @tags];

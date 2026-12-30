@@ -228,7 +228,7 @@ sub _set_allocation_failure_reasons ($args) {
     my ($sub_job, $tobescheduled) = $args->@{qw(sub_job tobescheduled)};
     my ($parallel_count, $matched_but_limit) = $args->@{qw(parallel_count matched_but_limit)};
     my ($limit_class_name, $class_limits) = $args->@{qw(limit_class_name class_limits)};
-    my @sub_needed = sort $sub_job->{worker_classes} // []->@*;
+    my @sub_needed = sort @{$sub_job->{worker_classes} // []};
     my $limit_reason = $matched_but_limit ? _class_limit_reason($limit_class_name, $class_limits) : undef;
     if ($parallel_count > 1) {
         $sub_job->{current_reason} //= $limit_reason // (

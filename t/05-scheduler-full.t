@@ -175,8 +175,8 @@ subtest 're-scheduling and incompletion of jobs when worker rejects jobs or goes
     note 'waiting for job to be assigned and set back to re-scheduled';
     wait_for_or_bail_out { push @$allocated, $job_model->schedule->@*; @$allocated >= 1 } 'at least one job allocated';
     is @$allocated, 1, 'one job allocated'
-      and is $allocated->@*[0]->{job}, $duplicated_id, 'right job allocated'
-      and is $allocated->@*[0]->{worker}, expected_worker_id(3), 'job allocated to expected worker';
+      and is $allocated->@[0]->{job}, $duplicated_id, 'right job allocated'
+      and is $allocated->@[0]->{worker}, expected_worker_id(3), 'job allocated to expected worker';
     my $job_assigned = 0;
     my $job_scheduled = 0;
     for (0 .. 100) {
@@ -202,8 +202,8 @@ subtest 're-scheduling and incompletion of jobs when worker rejects jobs or goes
     wait_for_worker($schema, 3);
     wait_for_or_bail_out { push @$allocated, $job_model->schedule->@*; @$allocated >= 1 } 'at least one job allocated';
     is @$allocated, 1, 'one job allocated'
-      and is $allocated->@*[0]->{job}, $duplicated_id, 'right job allocated'
-      and is $allocated->@*[0]->{worker}, expected_worker_id(3), 'job allocated to expected worker';
+      and is $allocated->@[0]->{job}, $duplicated_id, 'right job allocated'
+      and is $allocated->@[0]->{worker}, expected_worker_id(3), 'job allocated to expected worker';
 
     # kill the worker but assume the job has been actually started and is running
     # note: Also setting back assigned_worker_id and result because the worker might have actually picked up the job.

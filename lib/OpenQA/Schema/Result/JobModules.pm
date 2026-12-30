@@ -164,7 +164,7 @@ sub store_needle_infos ($self, $details, $needle_cache = undef) {
         if ($detail->{needle}) {
             OpenQA::Schema::Result::Needles::update_needle($detail->{json}, $self, 1, $needle_cache);
         }
-        for my $needle ($detail->{needles} || []->@*) {
+        for my $needle (@{$detail->{needles} || []}) {
             OpenQA::Schema::Result::Needles::update_needle($needle->{json}, $self, 0, $needle_cache);
         }
     }

@@ -232,7 +232,7 @@ sub _apply_prio_throttling ($self, $settings, $new_job_args, $group = undef) {
     }
     if ($config && (my $throttling = $config->{misc_limits}->{prio_throttling_data})) {
         my @timeout_settings = ($settings->{TIMEOUT_SCALE}, $settings->{MAX_JOB_TIME});
-        for my $mjt_rule ($throttling->{MAX_JOB_TIME} // []->@*) {
+        for my $mjt_rule (@{$throttling->{MAX_JOB_TIME} // []}) {
             next if exists $mjt_rule->{operator};
             my $info = _apply_max_job_time_prio(@timeout_settings, $mjt_rule, $new_job_args);
             push @throttling_info, $info if $info;
